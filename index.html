@@ -1,0 +1,3491 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- O título pode ser alterado conforme o novo quiz -->
+    <title>Quiz - Esqueleto</title>
+    <!-- Inclui Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inclui Chart.js para gráficos -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Inclui a fonte Inter do Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Define a fonte Inter como padrão (parâmetro do Codigo 4) */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6; /* bg-gray-100 */
+            color: #1f2937; /* text-gray-800 */
+        }
+        /* Estilos personalizados para botões de opção (parâmetro do Codigo 4) */
+        .option-btn {
+            transition: all 0.2s ease-in-out;
+            border-width: 1px;
+            background-color: white;
+            border-color: #d1d5db; /* border-gray-300 */
+            border-radius: 0.375rem; /* rounded-md */
+            padding: 0.75rem; /* p-3 */
+            margin-top: 0.5rem; /* my-2 */
+            margin-bottom: 0.5rem; /* my-2 */
+            text-align: left;
+            width: 100%;
+        }
+        .option-btn:hover:not(.disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            border-color: #60a5fa; /* hover:border-blue-400 */
+            background-color: #eff6ff; /* hover:bg-blue-50 */
+        }
+        /* Estilo para resposta correta */
+        .correct {
+            background-color: #dcfce7 !important; /* green-100 */
+            color: #166534 !important; /* green-800 */
+            border-color: #22c55e !important; /* green-500 */
+            font-weight: 600;
+        }
+        /* Estilo para resposta incorreta selecionada pelo usuário */
+        .incorrect-selected {
+            background-color: #fee2e2 !important; /* red-100 */
+            color: #991b1b !important; /* red-800 */
+            border-color: #ef4444 !important; /* red-500 */
+        }
+        /* Estilo para botão desabilitado */
+        .disabled {
+            cursor: not-allowed;
+            opacity: 0.8;
+            background-color: #f9fafb; /* gray-50 */
+            color: #6b7280; /* text-gray-500 */
+        }
+        /* Estilos para a área de explicação (parâmetro do Codigo 4) */
+        .explanation {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.8s ease-out, padding 0.5s ease-out, margin 0.5s ease-out;
+            padding-top: 0;
+            padding-bottom: 0;
+            margin-top: 0;
+            border-left-width: 4px;
+            border-radius: 0 0.5rem 0.5rem 0;
+            background-color: #f9fafb; /* bg-gray-50 */
+            border-color: #60a5fa; /* border-blue-400 */
+            color: #374151; /* text-gray-700 */
+        }
+        /* Estilos para exibir a área de explicação */
+        .explanation.show {
+            max-height: 2000px; /* Altura aumentada para comportar todas as justificativas */
+            padding-top: 1rem;
+            padding-bottom: 1rem;
+            margin-top: 1rem;
+        }
+        /* Estilos para a tabela de revisão (parâmetro do Codigo 4 / "Planilha") */
+        #review-table th, #review-table td {
+            border: 1px solid #e5e7eb; /* gray-200 */
+            padding: 0.75rem; /* p-3 */
+            text-align: left;
+            vertical-align: top;
+        }
+        #review-table th {
+            background-color: #f9fafb; /* gray-50 */
+            font-weight: 600;
+            color: #374151; /* text-gray-700 */
+        }
+        #review-table td {
+             font-size: 0.875rem; /* text-sm */
+        }
+        .correct-text { color: #16a34a; font-weight: 600; } /* text-green-600 */
+        .incorrect-text { color: #dc2626; font-weight: 600; } /* text-red-600 */
+
+
+        /* Loading indicator (parâmetro do Codigo 4) */
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3b82f6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+
+        /* Destaque para o artigo (parâmetro do Codigo 4) */
+        .highlight-article {
+            background-color: #fef9c3; /* yellow-100 */
+            padding: 0.1rem 0.2rem;
+            border-radius: 0.2rem;
+            font-weight: 600;
+            color: #713f12; /* yellow-800 */
+        }
+
+
+    </style>
+</head>
+<body class="antialiased">
+
+
+    <div class="container mx-auto px-4 py-8 max-w-4xl">
+        <header class="text-center mb-10">
+            <!-- Título e descrição podem ser alterados -->
+            <h1 class="text-3xl sm:text-4xl font-bold text-gray-900">Quiz: Novo Tópico</h1>
+            <p class="text-base sm:text-lg text-gray-600 mt-2">Teste seus conhecimentos sobre...</p>
+        </header>
+
+
+        <!-- Loading Indicator -->
+        <div id="loading" class="text-center py-10">
+            <div class="loader"></div>
+            <p class="text-gray-500">Carregando questões...</p>
+        </div>
+
+
+        <!-- Container do Quiz (inicialmente oculto) -->
+        <div id="quiz-container" class="hidden space-y-6">
+            <!-- As questões serão inseridas aqui pelo JavaScript -->
+        </div>
+
+
+        <!-- Botão Finalizar -->
+        <div id="finish-button-container" class="hidden mt-10 text-center">
+            <button id="finish-btn" class="bg-blue-600 text-white font-semibold py-3 px-6 sm:px-8 rounded-lg shadow-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors duration-300 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                Finalizar e Ver Resultado
+            </button>
+            <p id="progress-text" class="text-sm text-gray-500 mt-2">Responda todas as questões para finalizar.</p>
+        </div>
+
+
+        <!-- Container dos Resultados (inicialmente oculto) -->
+        <div id="results-container" class="hidden mt-12 bg-white p-6 sm:p-8 rounded-2xl shadow-lg">
+            <h2 class="text-2xl sm:text-3xl font-bold mb-6 text-center text-gray-900">Seu Desempenho</h2>
+           
+            <!-- Resumo do Score (parâmetro do Codigo 4) -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center mb-6">
+                <div class="p-4 bg-green-50 rounded-lg border border-green-200">
+                    <p class="text-xs sm:text-sm font-semibold text-green-700 uppercase tracking-wider">Acertos</p>
+                    <p id="correct-count" class="text-2xl sm:text-3xl font-bold text-green-600 mt-1">0</p>
+                </div>
+                <div class="p-4 bg-red-50 rounded-lg border border-red-200">
+                    <p class="text-xs sm:text-sm font-semibold text-red-700 uppercase tracking-wider">Erros</p>
+                    <p id="incorrect-count" class="text-2xl sm:text-3xl font-bold text-red-600 mt-1">0</p>
+                </div>
+                <div class="p-4 bg-blue-50 rounded-lg border border-blue-200">
+                    <p class="text-xs sm:text-sm font-semibold text-blue-700 uppercase tracking-wider">Percentual</p>
+                    <p id="percentage" class="text-2xl sm:text-3xl font-bold text-blue-600 mt-1">0%</p>
+                </div>
+                <div class="p-4 bg-purple-50 rounded-lg border border-purple-200">
+                    <p class="text-xs sm:text-sm font-semibold text-purple-700 uppercase tracking-wider">Tempo Total</p>
+                    <p id="time-taken" class="text-2xl sm:text-3xl font-bold text-purple-600 mt-1">00:00:00</p>
+                </div>
+            </div>
+
+
+             <!-- (6) Tempo Médio (parâmetro do Codigo 4) -->
+             <div class="text-center text-gray-600 mb-8">
+                <p><strong>Tempo médio por questão:</strong> <span id="avg-time">0</span> segundos</p>
+            </div>
+
+
+            <!-- (7) Análise de Desempenho (Gráfico e Texto) (parâmetro do Codigo 4) -->
+            <div id="analysis-container" class="mt-10 mb-8">
+                <h3 class="text-xl sm:text-2xl font-bold mb-4 text-center text-gray-800">Análise de Desempenho por Tópico</h3>
+                <!-- Container do Gráfico -->
+                <div class="w-full h-48 sm:h-64 relative mb-6"> <!-- Altura ajustada para menos tópicos -->
+                     <canvas id="performanceChart"></canvas>
+                     <p class="text-xs text-center text-gray-500 mt-2">(Obs.: Gráfico de barras utilizado para melhor comparação visual entre tópicos.)</p>
+                </div>
+                <!-- Análise Textual (Pontos Fortes/Fracos) -->
+                <div id="strengths-weaknesses" class="mt-6 text-sm sm:text-base">
+                    <!-- Conteúdo inserido via JS -->
+                </div>
+            </div>
+
+
+            <!-- Revisão das Questões Erradas (parâmetro do Codigo 4) -->
+            <div id="wrong-answers-review" class="mt-8 text-left">
+                <h3 class="text-xl sm:text-2xl font-bold mb-4 border-b border-gray-300 pb-2 text-gray-800">Revisão das Questões Erradas</h3>
+                <div id="wrong-answers-content" class="space-y-6">
+                     <!-- Conteúdo inserido via JS -->
+                </div>
+            </div>
+
+
+             <!-- (7) Tabela Resumo (Simulando Planilha Google) (parâmetro do Codigo 4) -->
+            <div id="summary-table-container" class="mt-10">
+                <h3 class="text-xl sm:text-2xl font-bold mb-4 text-center text-gray-800">Resumo das Respostas (Formato Planilha)</h3>
+                <div class="overflow-x-auto shadow rounded-lg border border-gray-200">
+                    <table id="review-table" class="min-w-full bg-white">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <!-- (A) Pergunta -->
+                                <th class="w-4/12 px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Pergunta (Início)</th>
+                                <!-- (B) Resposta Assinalada -->
+                                <th class="w-3/12 px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Sua Resposta</th>
+                                <!-- (B) Resposta Correta -->
+                                <th class="w-3/12 px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Resposta Correta</th>
+                                <!-- (C) Acertou -->
+                                <th class="w-1/12 px-4 py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Acertou</th>
+                                <!-- (D) Tópico/Assunto (Baseado no PDF) -->
+                                <th class="w-2/12 px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tópico</th>
+                                <!-- (D) Justificativa e (E) Artigo não estão na tabela-resumo para manter a clareza, mas estão na revisão de erros e na explicação da questão -->
+                            </tr>
+                        </thead>
+                        <tbody id="review-table-body" class="bg-white divide-y divide-gray-200">
+                            <!-- Linhas inseridas via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+
+             <!-- Botão Reiniciar (parâmetro do Codigo 4) -->
+             <div class="mt-10 text-center">
+                 <button id="restart-btn" class="bg-gray-500 text-white font-semibold py-3 px-6 sm:px-8 rounded-lg shadow-md hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2 transition-colors duration-300">
+                     Reiniciar Quiz
+                 </button>
+             </div>
+
+
+        </div> <!-- Fim Results Container -->
+    </div> <!-- Fim Container Principal -->
+
+
+    <script>
+        // --- DADOS DO QUIZ ---
+        // As questões foram removidas conforme solicitado.
+        // Adicione seus objetos de questão dentro deste array.
+        const quizData = [
+    {
+        questionNumber: 1,
+        question: "De acordo com as disposições preliminares da Lei nº 10.261/1968, o regime jurídico instituído aplica-se a diversas categorias de servidores. Considere a situação de Tício, funcionário do Tribunal de Contas do Estado, e Mévio, empregado de uma autarquia estadual que não possuía a qualidade de funcionário público por lei anterior. Com base exclusivamente no texto legal, assinale a alternativa correta sobre a aplicação do Estatuto a estes indivíduos.",
+        options: {
+            A: "Aplica-se a Tício, exceto no que colidir com a legislação especial, mas não se aplica a Mévio, salvo se lei específica estender direitos e vantagens.",
+            B: "Aplica-se integralmente a Mévio, visto que as autarquias são equiparadas à administração direta para todos os fins do estatuto.",
+            C: "Não se aplica a Tício, pois o estatuto restringe sua abrangência aos funcionários dos três Poderes, excluindo órgãos auxiliares.",
+            D: "Aplica-se a ambos de forma irrestrita, dado o princípio da unicidade do regime jurídico estadual previsto nas disposições gerais.",
+            E: "Não se aplica a nenhum dos dois, pois o estatuto rege apenas os servidores do Poder Executivo, sendo o Judiciário e Legislativo regidos por leis próprias.",
+            F: "Aplica-se a Mévio apenas no que tange ao regime disciplinar, sendo as demais disposições aplicáveis somente a Tício por ser funcionário do Tribunal de Contas."
+        },
+        correctAnswer: "A",
+        category: "Disposições Preliminares",
+        explanation: {
+            article: "Art. 1º e Art. 2º",
+            transcription: "Art. 1º, Parágrafo único: As suas disposições... aplicam-se aos funcionários dos 3 Poderes do Estado e aos do Tribunal de Contas do Estado. / Art. 2º: As disposições desta lei NÃO SE APLICAM aos empregados das autarquias...",
+            justification: "O Art. 1º estende a aplicação aos funcionários do Tribunal de Contas (Tício) e o Art. 2º exclui expressamente os empregados de autarquias (Mévio), salvo situação anterior preexistente.",
+            incorrectJustifications: {
+                B: "Incorreta. O Art. 2º exclui expressamente os empregados das autarquias da aplicação do Estatuto.",
+                C: "Incorreta. O Art. 1º, parágrafo único, inclui explicitamente os funcionários do Tribunal de Contas.",
+                D: "Incorreta. Não há aplicação irrestrita; empregados de autarquias são regidos por regime próprio, salvo exceções legais.",
+                E: "Incorreta. O Estatuto aplica-se aos funcionários dos três Poderes (Executivo, Legislativo e Judiciário), não apenas ao Executivo.",
+                F: "Incorreta. A lei não faz fatiamento de regimes (aplicar apenas o disciplinar); a regra é a não aplicação às autarquias."
+            },
+            page: "2"
+        }
+    },
+    {
+        questionNumber: 2,
+        question: "Sobre os conceitos fundamentais estabelecidos nos artigos 4º a 9º do Estatuto, analise a estrutura de cargos e carreiras. O conjunto de carreiras e de cargos isolados constitui tecnicamente:",
+        options: {
+            A: "A Classe.",
+            B: "O Quadro.",
+            C: "A Referência.",
+            D: "O Padrão.",
+            E: "O Grau.",
+            F: "A Lotação."
+        },
+        correctAnswer: "B",
+        category: "Conceitos Fundamentais",
+        explanation: {
+            article: "Art. 9º",
+            transcription: "Art. 9° QUADRO é o conjunto de carreiras e de cargos isolados.",
+            justification: "O Art. 9º define taxativamente que o conjunto de carreiras e cargos isolados forma o Quadro.",
+            incorrectJustifications: {
+                A: "Incorreta. Classe é o conjunto de cargos da mesma denominação (Art. 7º).",
+                C: "Incorreta. Referência é um indicativo numérico de valor do cargo, parte do padrão (Art. 6º).",
+                D: "Incorreta. Padrão é o conjunto de referência e grau (Art. 6º, p.u.).",
+                E: "Incorreta. Grau é a letra indicadora de valor dentro da referência (Art. 6º).",
+                F: "Incorreta. Lotação refere-se ao local de trabalho ou número de funcionários de uma repartição."
+            },
+            page: "3"
+        }
+    },
+    {
+        questionNumber: 3,
+        question: "Helena, servidora pública, foi designada para realizar tarefas de limpeza e manutenção predial, funções estas totalmente distintas das atribuições inerentes ao seu cargo de Escrevente Técnico Judiciário, que é de natureza administrativa e intelectual. Não se trata de função de chefia, direção ou comissão legal. Nos termos do Art. 10 da Lei nº 10.261/1968, tal atribuição é:",
+        options: {
+            A: "Permitida, desde que haja necessidade imperiosa de serviço e autorização do chefe imediato.",
+            B: "Permitida, se houver pagamento de gratificação específica por desvio de função durante o período de exercício.",
+            C: "Vedada, pois é proibido atribuir ao funcionário serviços diversos dos inerentes ao seu cargo, ressalvadas as exceções legais mencionadas.",
+            D: "Vedada, exceto se a servidora consentir expressamente e por escrito com a realização das novas tarefas.",
+            E: "Permitida, pois o funcionário público deve atender a qualquer ordem superior, independentemente da natureza da tarefa.",
+            F: "Vedada, salvo se a alteração de função for confirmada por decreto do Governador do Estado em caráter emergencial."
+        },
+        correctAnswer: "C",
+        category: "Desvio de Função",
+        explanation: {
+            article: "Art. 10",
+            transcription: "Art. 10 - É VEDADO atribuir ao funcionário serviços diversos dos inerentes ao seu cargo, exceto as funções de chefia e direção e as comissões legais.",
+            justification: "A vedação ao desvio de função é expressa no Art. 10, admitindo-se exceções apenas para chefia, direção e comissões legais.",
+            incorrectJustifications: {
+                A: "Incorreta. A necessidade de serviço não autoriza o desvio de função vedado em lei.",
+                B: "Incorreta. O pagamento de gratificação não torna lícito o ato de desvio de função proibido pelo estatuto.",
+                D: "Incorreta. O consentimento do servidor não valida ato administrativo ilegal (indisponibilidade do interesse público).",
+                E: "Incorreta. O dever de obediência não se aplica a ordens manifestamente ilegais ou contrárias ao estatuto.",
+                F: "Incorreta. Não há previsão legal para validação de desvio de função via decreto, mesmo em emergência."
+            },
+            page: "4"
+        }
+    },
+    {
+        questionNumber: 4,
+        question: "Considere as formas de provimento de cargos públicos listadas na Lei nº 10.261/1968. Identifique a alternativa que apresenta, exclusivamente, formas de provimento previstas no Art. 11 do referido estatuto.",
+        options: {
+            A: "Nomeação, Ascensão, Reintegração, Acesso, Reversão, Aproveitamento e Readmissão.",
+            B: "Nomeação, Transferência, Reintegração, Redistribuição, Reversão, Aproveitamento e Substituição.",
+            C: "Nomeação, Promoção, Reintegração, Readaptação, Reversão, Aproveitamento e Recondução.",
+            D: "Nomeação, Transferência, Reintegração, Acesso, Reversão, Aproveitamento e Readmissão.",
+            E: "Nomeação, Transferência, Reintegração, Acesso, Reversão, Disponibilidade e Exoneração.",
+            F: "Nomeação, Transferência, Reintegração, Acesso, Remoção, Aproveitamento e Readmissão."
+        },
+        correctAnswer: "D",
+        category: "Provimento",
+        explanation: {
+            article: "Art. 11",
+            transcription: "Art. 11 - Os CARGOS PÚBLICOS serão providos por: I - nomeação; II - transferência; III - reintegração; IV - acesso; V - reversão; VI - aproveitamento; e VII - readmissão.",
+            justification: "A alternativa reproduz exatamente o rol do Art. 11. Embora algumas formas (transferência, acesso) não tenham sido recepcionadas pela CF/88, a questão pede conforme o texto da Lei 10.261/68.",
+            incorrectJustifications: {
+                A: "Incorreta. 'Ascensão' não consta no rol taxativo do Art. 11.",
+                B: "Incorreta. 'Redistribuição' e 'Substituição' não são formas de provimento listadas no Art. 11.",
+                C: "Incorreta. 'Promoção', 'Readaptação' e 'Recondução' não constam neste rol específico do estatuto estadual (alguns são da lei federal ou conceitos distintos).",
+                E: "Incorreta. 'Disponibilidade' e 'Exoneração' são formas de inatividade e vacância, respectivamente, não de provimento.",
+                F: "Incorreta. 'Remoção' é deslocamento do servidor, não forma de provimento de cargo."
+            },
+            page: "4"
+        }
+    },
+    {
+        questionNumber: 5,
+        question: "No que tange às nomeações, o Art. 13 estabelece as modalidades admitidas. Assinale a alternativa que descreve corretamente uma dessas modalidades.",
+        options: {
+            A: "Em caráter efetivo, quando se tratar de cargo que, em virtude de lei, assim deva ser provido para funções de confiança.",
+            B: "Em substituição, quando se tratar de cargo vago por tempo indeterminado.",
+            C: "Em caráter temporário, para todas as funções de natureza técnica no serviço público.",
+            D: "Em caráter vitalício, aplicável a todos os servidores após três anos de exercício.",
+            E: "Em comissão, quando se tratar de cargo que, em virtude de lei, assim deva ser provido.",
+            F: "Em caráter interino, quando não houver candidatos aprovados em concurso público."
+        },
+        correctAnswer: "E",
+        category: "Nomeação",
+        explanation: {
+            article: "Art. 13",
+            transcription: "As nomeações serão feitas: II - em COMISSÃO, quando se tratar de cargo que em virtude de lei assim deva ser provido.",
+            justification: "A alternativa é a cópia literal do Art. 13, II, descrevendo corretamente a nomeação em comissão.",
+            incorrectJustifications: {
+                A: "Incorreta. Cargo efetivo é para provimento definitivo via concurso, não para funções de confiança (que são comissionadas).",
+                B: "Incorreta. Substituição não é modalidade de nomeação originária no Art. 13.",
+                C: "Incorreta. O estatuto prevê admissão trabalhista temporária (Art. 12), mas não 'nomeação em caráter temporário' como regra do Art. 13.",
+                D: "Incorreta. Caráter vitalício aplica-se apenas a casos constitucionais específicos (ex: magistrados), não a todos os servidores.",
+                F: "Incorreta. O termo 'interino' não é uma modalidade de nomeação listada no Art. 13."
+            },
+            page: "4"
+        }
+    },
+    {
+        questionNumber: 6,
+        question: "Determinado cargo de provimento efetivo encontra-se vago e não há candidato habilitado em concurso público para preenchê-lo. Segundo o Art. 12 da Lei nº 10.261/1968, esse cargo poderá ser ocupado:",
+        options: {
+            A: "Por livre nomeação e exoneração, até a realização de novo certame.",
+            B: "No regime estatutário, em caráter precário, até o provimento definitivo.",
+            C: "Por contratação temporária de emergência, pelo prazo de 6 (seis) meses, renováveis.",
+            D: "Mediante designação de funcionário de outra repartição, sem limite de prazo.",
+            E: "Por contrato administrativo especial, regido pelo Código Civil.",
+            F: "No regime da legislação trabalhista, até o prazo máximo de 2 (dois) anos, vedada a recondução."
+        },
+        correctAnswer: "F",
+        category: "Provimento Temporário",
+        explanation: {
+            article: "Art. 12",
+            transcription: "Art. 12 - NÃO havendo candidato habilitado em concurso... só poderão ser ocupados NO REGIME DA LEGISLAÇÃO TRABALHISTA, até o PRAZO MÁXIMO DE 2 (DOIS) ANOS... vedada a recondução.",
+            justification: "O Art. 12 é explícito ao determinar o regime trabalhista (CLT) pelo prazo máximo de 2 anos, vedada a recondução, para cargos vagos sem concurso.",
+            incorrectJustifications: {
+                A: "Incorreta. Livre nomeação é característica de cargo em comissão, não para suprir falta de concurso em cargo efetivo.",
+                B: "Incorreta. O regime imposto pelo Art. 12 é o da legislação trabalhista, não o estatutário precário.",
+                C: "Incorreta. O prazo é de 2 anos e a base não é 'contratação de emergência' genérica, mas regime trabalhista específico.",
+                D: "Incorreta. Designação não é a forma prevista no Art. 12 para vacância sem candidato habilitado.",
+                E: "Incorreta. O regime é o trabalhista (CLT), não contrato civil."
+            },
+            page: "4"
+        }
+    },
+    {
+        questionNumber: 7,
+        question: "Acerca dos concursos públicos, conforme disposto nos artigos 14 a 20 do Estatuto, assinale a afirmativa correta sobre a avaliação e validade.",
+        options: {
+            A: "As provas serão avaliadas na escala de 0 a 100 pontos, e aos títulos serão atribuídos, no máximo, 50 pontos.",
+            B: "As provas serão avaliadas na escala de 0 a 10 pontos, e os títulos terão peso igual ao das provas.",
+            C: "O prazo de validade do concurso será fixado em 2 anos, prorrogável por igual período, obrigatoriamente.",
+            D: "A realização dos concursos será descentralizada, ficando a cargo de cada Secretaria de Estado.",
+            E: "As provas de habilitação para transferência implicam necessariamente em critério competitivo classificatório.",
+            F: "As instruções especiais não podem determinar que a execução do concurso seja feita por regiões, devendo ser unificada."
+        },
+        correctAnswer: "A",
+        category: "Concurso Público",
+        explanation: {
+            article: "Art. 14",
+            transcription: "Parágrafo único - As provas serão avaliadas na escala de 0 (zero) a 100 (cem) pontos e aos títulos serão atribuídos, no máximo, 50 (cinquenta) pontos.",
+            justification: "A pontuação descrita na alternativa A corresponde exatamente ao parágrafo único do Art. 14.",
+            incorrectJustifications: {
+                B: "Incorreta. A escala é 0-100 para provas e máx. 50 para títulos.",
+                C: "Incorreta. O Art. 18, VI diz que as instruções determinarão o prazo; a CF/88 diz 'até 2 anos', mas a obrigatoriedade de ser 2 anos não consta no estatuto dessa forma.",
+                D: "Incorreta. O Art. 15 determina que a realização será centralizada num só órgão.",
+                E: "Incorreta. O Art. 21 diz que provas de habilitação para transferência *não* implicam critério competitivo.",
+                F: "Incorreta. O Art. 19 permite expressamente que a execução seja feita por regiões."
+            },
+            page: "4"
+        }
+    },
+    {
+        questionNumber: 8,
+        question: "O servidor público João, ocupante de cargo de chefia, entrou em gozo de férias regulamentares. Para o seu lugar, foi designado Pedro, também servidor público. Sobre o instituto da substituição (Arts. 23 a 25), é correto afirmar:",
+        options: {
+            A: "Pedro exercerá o cargo apenas se houver vacância, não se aplicando a substituição em casos de impedimento temporário.",
+            B: "Pedro terá direito a perceber o valor do padrão e as vantagens do cargo do substituído, perdendo os vencimentos de seu cargo efetivo, se por este não optar.",
+            C: "A substituição pode recair em pessoa estranha ao quadro de funcionários, desde que tenha qualificação técnica.",
+            D: "A substituição é automática em todos os casos, independendo de ato da autoridade competente.",
+            E: "Pedro acumulará os vencimentos de seu cargo com os do cargo de chefia durante o período de substituição.",
+            F: "Se ocorrer vacância durante a substituição, Pedro será automaticamente efetivado no cargo de chefia."
+        },
+        correctAnswer: "B",
+        category: "Substituição",
+        explanation: {
+            article: "Art. 24, § 3º",
+            transcription: "§ 3º O substituto perderá, durante o tempo da substituição, o vencimento... de seu cargo, SE PELO MESMO NÃO OPTAR.",
+            justification: "O substituto tem direito ao padrão do cargo substituído, mas deve optar por ele ou pelo seu próprio (perdendo o não optado), não podendo acumular.",
+            incorrectJustifications: {
+                A: "Incorreta. A substituição ocorre justamente no impedimento temporário (Art. 23).",
+                C: "Incorreta. O Art. 24 diz que a substituição recairá sempre em funcionário público.",
+                D: "Incorreta. O Art. 24 diz que, quando não for automática, dependerá de ato da autoridade.",
+                E: "Incorreta. É vedada a acumulação; ele deve optar (Art. 24, § 3º).",
+                F: "Incorreta. A substituição não gera efetivação; havendo vacância, ele responde pelo expediente até provimento (Art. 23, Parágrafo único)."
+            },
+            page: "5"
+        }
+    },
+    {
+        questionNumber: 9,
+        question: "Mário, servidor estadual, solicitou sua transferência para outro cargo de provimento efetivo. Considerando as regras dos Arts. 26 a 29, a transferência a pedido:",
+        options: {
+            A: "Deve ser feita obrigatoriamente para cargo de padrão de vencimento superior.",
+            B: "Exige sempre a permuta com outro servidor interessado.",
+            C: "Poderá ser feita para cargo de vencimento ou remuneração inferior.",
+            D: "Não é permitida, sendo a transferência possível apenas ex-officio.",
+            E: "Garante ao servidor a manutenção integral de suas vantagens pessoais e do padrão de vencimento original, sem redução.",
+            F: "Depende exclusivamente da vontade do servidor, não podendo a administração negá-la por conveniência do serviço."
+        },
+        correctAnswer: "C",
+        category: "Transferência",
+        explanation: {
+            article: "Art. 28",
+            transcription: "Art. 28 - ... ressalvados os casos de transferência a pedido, em que o vencimento ou a remuneração poderá ser inferior.",
+            justification: "O Art. 28 permite expressamente a redução de vencimentos na transferência a pedido.",
+            incorrectJustifications: {
+                A: "Incorreta. Não há exigência de padrão superior; pelo contrário, pode ser inferior a pedido.",
+                B: "Incorreta. A permuta é apenas uma das formas (Art. 29), não a única.",
+                D: "Incorreta. O Art. 27 prevê transferência a pedido ou ex-officio.",
+                E: "Incorreta. A pedido, o vencimento pode ser inferior (Art. 28).",
+                F: "Incorreta. O Art. 27 diz que devem ser atendidos a conveniência do serviço."
+            },
+            page: "5"
+        }
+    },
+    {
+        questionNumber: 10,
+        question: "A reintegração é uma forma de provimento derivado com características específicas. Se o servidor Demétrio for reintegrado ao serviço público após decisão judicial, e o cargo que ocupava estiver preenchido por Caio (que não ocupava outro cargo anteriormente), o que ocorrerá com Caio segundo o Art. 31, § 1º?",
+        options: {
+            A: "Caio será reconduzido ao cargo de origem com direito a indenização.",
+            B: "Caio será colocado em disponibilidade remunerada até seu aproveitamento.",
+            C: "Caio será mantido no cargo, e Demétrio ficará em disponibilidade.",
+            D: "Caio será exonerado, sem direito a indenização.",
+            E: "Caio será transferido para cargo equivalente em outra secretaria.",
+            F: "Caio passará a ocupar cargo em comissão até surgir nova vaga."
+        },
+        correctAnswer: "D",
+        category: "Reintegração",
+        explanation: {
+            article: "Art. 31, § 1º",
+            transcription: "§ 1º - Se o cargo estiver preenchido, o seu ocupante será EXONERADO, ou, se ocupava outro cargo, a este será reconduzido, SEM DIREITO A INDENIZAÇÃO.",
+            justification: "Como Caio não ocupava outro cargo anteriormente (premissa da questão), ele não tem para onde ser reconduzido, logo será exonerado sem indenização.",
+            incorrectJustifications: {
+                A: "Incorreta. Ele só seria reconduzido se ocupasse outro cargo antes, e nunca com indenização.",
+                B: "Incorreta. Disponibilidade ocorre na extinção do cargo, não na reintegração de outrem quando se é o ocupante atual sem estabilidade no cargo anterior.",
+                C: "Incorreta. A vaga é do reintegrado (Demétrio); o ocupante atual (Caio) deve sair.",
+                E: "Incorreta. Não há previsão de transferência automática nesse caso.",
+                F: "Incorreta. Não há previsão de transformação em cargo em comissão."
+            },
+            page: "6"
+        }
+    },
+    {
+        questionNumber: 11,
+        question: "Sobre o instituto da Reversão (Arts. 35 e 36), analise a situação de um aposentado por invalidez que, após inspeção médica, é declarado apto a retornar. Se este aposentado já tiver 59 anos de idade, a reversão ex-officio:",
+        options: {
+            A: "Não poderá ocorrer, pois o limite de idade para qualquer reversão é de 58 anos.",
+            B: "Dependerá de nova inspeção médica após 90 dias para confirmação da capacidade.",
+            C: "Será feita obrigatoriamente em cargo de padrão superior ao da aposentadoria.",
+            D: "Só poderá ocorrer se houver cargo vago destinado à promoção por merecimento.",
+            E: "Poderá ocorrer, pois o limite de 58 anos aplica-se apenas à reversão a pedido, e não à ex-officio.",
+            F: "É vedada, devendo o servidor permanecer aposentado compulsoriamente."
+        },
+        correctAnswer: "E",
+        category: "Reversão",
+        explanation: {
+            article: "Art. 35, § 3º",
+            transcription: "§ 3º - No caso de reversão ex-officio, será permitido o reingresso além do limite previsto no parágrafo anterior [58 anos].",
+            justification: "A reversão ex-officio (por fim da invalidez) excepciona o limite de 58 anos, permitindo o retorno de servidores mais velhos.",
+            incorrectJustifications: {
+                A: "Incorreta. O limite de 58 anos é para reversão a pedido (§ 2º).",
+                B: "Incorreta. A nova inspeção após 90 dias é se o laudo for desfavorável (§ 5º), não regra geral pela idade.",
+                C: "Incorreta. A reversão faz-se no mesmo cargo (Art. 36).",
+                D: "Incorreta. Essa regra de 'cargo vago para promoção por merecimento' é para reversão a pedido (Art. 36, § 2º).",
+                F: "Incorreta. A reversão é obrigatória se insubsistente a invalidez, não vedada."
+            },
+            page: "6"
+        }
+    },
+    {
+        questionNumber: 12,
+        question: "O Aproveitamento é o reingresso do funcionário em disponibilidade. Segundo o Art. 38 e parágrafos, se o aproveitamento se der em cargo de padrão inferior ao provento da disponibilidade:",
+        options: {
+            A: "O funcionário deverá recusar o aproveitamento e aguardar vaga de padrão igual.",
+            B: "O funcionário passará a receber apenas o vencimento do novo cargo, perdendo a diferença.",
+            C: "O aproveitamento será tornado sem efeito automaticamente.",
+            D: "O funcionário será aposentado por invalidez.",
+            E: "O funcionário deverá devolver os valores recebidos durante a disponibilidade.",
+            F: "O funcionário terá direito à diferença salarial."
+        },
+        correctAnswer: "F",
+        category: "Aproveitamento",
+        explanation: {
+            article: "Art. 38, § 2º",
+            transcription: "§ 2º Se o aproveitamento se der em cargo de padrão inferior ao provento da disponibilidade, terá o funcionário direito à diferença.",
+            justification: "A lei garante expressamente o direito à diferença salarial para que o servidor não sofra redução de proventos.",
+            incorrectJustifications: {
+                A: "Incorreta. O aproveitamento é obrigatório (Art. 38, caput); ele não pode recusar injustificadamente.",
+                B: "Incorreta. A lei garante a diferença.",
+                C: "Incorreta. O ato é válido, complementando-se o salário.",
+                D: "Incorreta. Aposentadoria ocorre se julgado incapaz (§ 6º).",
+                E: "Incorreta. Não há previsão de devolução de valores."
+            },
+            page: "6"
+        }
+    },
+    {
+        questionNumber: 13,
+        question: "A Readaptação (Art. 41) difere da Reintegração e da Reversão. Assinale a alternativa que indica corretamente uma característica exclusiva ou regra da readaptação conforme o Estatuto.",
+        options: {
+            A: "É a investidura em cargo mais compatível com a capacidade do funcionário e não acarretará diminuição nem aumento de vencimento.",
+            B: "Acarreta necessariamente o aumento de remuneração se o servidor for readaptado em função mais complexa.",
+            C: "Não depende de inspeção médica, bastando a solicitação da chefia imediata.",
+            D: "Aplica-se apenas aos servidores em estágio probatório que não se adaptaram ao cargo original.",
+            E: "É feita mediante nomeação e posse solene em novo cargo.",
+            F: "Ocorre apenas quando o servidor atinge 58 anos de idade."
+        },
+        correctAnswer: "A",
+        category: "Readaptação",
+        explanation: {
+            article: "Art. 41 e 42",
+            transcription: "Art. 41 READAPTAÇÃO é a investidura em cargo mais compatível... Art. 42 A READAPTAÇÃO não acarretará diminuição, nem aumento de vencimento...",
+            justification: "A definição legal (Art. 41) e a vedação de alteração remuneratória (Art. 42) são os pilares da readaptação.",
+            incorrectJustifications: {
+                B: "Incorreta. O Art. 42 veda o aumento de vencimento.",
+                C: "Incorreta. O Art. 41 diz que 'dependerá sempre de inspeção médica'.",
+                D: "Incorreta. Aplica-se a qualquer funcionário com redução de capacidade, não limitado ao estágio probatório.",
+                E: "Incorreta. É feita mediante transferência (Art. 42), não nova nomeação.",
+                F: "Incorreta. Não há requisito de idade mínima."
+            },
+            page: "7"
+        }
+    },
+    {
+        questionNumber: 14,
+        question: "Em relação à Remoção (Arts. 43 a 45), o Estatuto prevê restrições em períodos eleitorais. É vedado remover o funcionário ex-officio para cargo que deva exercer fora da localidade de sua residência:",
+        options: {
+            A: "No período de 3 meses antes até 3 meses após a data das eleições.",
+            B: "No período de 6 meses antes até 3 meses após a data das eleições.",
+            C: "Apenas durante o ano em que ocorrerem eleições estaduais.",
+            D: "No período de 90 dias antes da eleição até a posse dos eleitos.",
+            E: "Durante todo o mandato do Governador.",
+            F: "No período de 3 meses antes até a data da diplomação dos eleitos."
+        },
+        correctAnswer: "B",
+        category: "Remoção",
+        explanation: {
+            article: "Art. 45",
+            transcription: "Art. 45 O funcionário NÃO PODERÁ SER REMOVIDO... no período de 6 (seis) meses antes e até 3 (três) meses após a data das eleições.",
+            justification: "O prazo legal de vedação é taxativo: 6 meses antes até 3 meses depois do pleito.",
+            incorrectJustifications: {
+                A: "Incorreta. O início é 6 meses antes, não 3.",
+                C: "Incorreta. Aplica-se a eleições federais, estaduais e municipais (Parágrafo único).",
+                D: "Incorreta. Os prazos não são '90 dias até a posse'.",
+                E: "Incorreta. A restrição é vinculada ao período eleitoral, não ao mandato todo.",
+                F: "Incorreta. O termo final é 3 meses após a eleição."
+            },
+            page: "7"
+        }
+    },
+    {
+        questionNumber: 15,
+        question: "Roberto foi nomeado para um cargo no TJ-SP. Segundo os Arts. 47 e 52, sobre a posse, é correto afirmar que:",
+        options: {
+            A: "O prazo para posse é de 15 dias, prorrogáveis por mais 15.",
+            B: "A posse independe de inspeção médica se o cargo for efetivo.",
+            C: "A posse poderá ser tomada por procuração se Roberto estiver ausente do Estado ou em casos especiais a critério da autoridade.",
+            D: "O prazo para posse é de 60 dias improrrogáveis.",
+            E: "Roberto deve ter completado 21 anos de idade para tomar posse.",
+            F: "A posse por procuração é vedada em qualquer hipótese no serviço público estadual."
+        },
+        correctAnswer: "C",
+        category: "Posse",
+        explanation: {
+            article: "Art. 50",
+            transcription: "Art. 50 - A posse poderá ser tomada por procuração quando se tratar de funcionário ausente do Estado... ou, em casos especiais...",
+            justification: "O estatuto permite expressamente a posse por procuração em situações específicas (ausência, comissão, casos especiais).",
+            incorrectJustifications: {
+                A: "Incorreta. O prazo é de 30 dias, prorrogáveis por mais 30 (Art. 52).",
+                B: "Incorreta. O Art. 47, VI exige inspeção médica para cargo efetivo.",
+                D: "Incorreta. O prazo é 30 dias, prorrogável (Art. 52).",
+                E: "Incorreta. A idade mínima é 18 anos (Art. 47, II).",
+                F: "Incorreta. O Art. 50 permite a procuração."
+            },
+            page: "7"
+        }
+    },
+    {
+        questionNumber: 16,
+        question: "Se um funcionário nomeado não tomar posse dentro do prazo legal (inicial ou prorrogado), a consequência jurídica prevista no Estatuto é:",
+        options: {
+            A: "A exoneração do funcionário.",
+            B: "A demissão por abandono de cargo.",
+            C: "A suspensão dos direitos políticos.",
+            D: "A aplicação de multa administrativa.",
+            E: "A transferência para final da lista de classificados.",
+            F: "O ato de provimento será tornado sem efeito."
+        },
+        correctAnswer: "F",
+        category: "Posse",
+        explanation: {
+            article: "Art. 52, § 3º",
+            transcription: "§ 3º - Se a posse não se der dentro do prazo, será tornado sem efeito o ato de provimento.",
+            justification: "Como a posse não ocorreu, a investidura não se completou, logo não há exoneração (saída), mas sim a anulação do ato de entrada.",
+            incorrectJustifications: {
+                A: "Incorreta. Exoneração ocorre se ele toma posse e não entra em exercício (Art. 60, § 4º).",
+                B: "Incorreta. Demissão é punição para quem já é servidor.",
+                C: "Incorreta. Não há previsão legal para isso.",
+                D: "Incorreta. Não é infração disciplinar, apenas perda do direito à vaga.",
+                E: "Incorreta. Ele perde a vaga, não vai para o final da fila (salvo regras específicas de edital, mas o Estatuto diz 'tornado sem efeito')."
+            },
+            page: "8"
+        }
+    },
+    {
+        questionNumber: 17,
+        question: "Após a posse, o funcionário deve entrar em exercício. O Art. 60 estabelece que o prazo para entrar em exercício é de 30 dias. Se o funcionário não entrar em exercício neste prazo:",
+        options: {
+            A: "Será tornado sem efeito o ato de provimento.",
+            B: "Será exonerado.",
+            C: "Será demitido a bem do serviço público.",
+            D: "Terá o prazo suspenso até nova inspeção médica.",
+            E: "Sofrerá pena de repreensão.",
+            F: "Perderá apenas a remuneração dos dias não trabalhados, mantendo o cargo."
+        },
+        correctAnswer: "B",
+        category: "Exercício",
+        explanation: {
+            article: "Art. 60, § 4º",
+            transcription: "§ 4º O funcionário que não entrar em exercício dentro do prazo será EXONERADO.",
+            justification: "Como já houve posse, o vínculo existe. A falta de exercício leva à exoneração (desligamento não punitivo), não anulação do ato.",
+            incorrectJustifications: {
+                A: "Incorreta. Isso ocorre na falta de posse.",
+                C: "Incorreta. Demissão é punição; aqui é desligamento por inércia inicial.",
+                D: "Incorreta. O prazo corre e finda com a exoneração.",
+                E: "Incorreta. Não é caso de repreensão.",
+                F: "Incorreta. Ele perde o cargo, não só a remuneração."
+            },
+            page: "8"
+        }
+    },
+    {
+        questionNumber: 18,
+        question: "Sobre a contagem de tempo de serviço e o exercício, o Art. 61 prevê o \"trânsito\". Em caso de mudança de sede, o funcionário terá um período de trânsito de:",
+        options: {
+            A: "Até 15 dias, a contar da nova designação.",
+            B: "Até 30 dias, a contar da publicação do ato.",
+            C: "Até 8 dias, a contar do desligamento.",
+            D: "Até 5 dias, improrrogáveis.",
+            E: "Até 10 dias, a critério da chefia.",
+            F: "Até 20 dias, se a mudança for para comarca distante."
+        },
+        correctAnswer: "C",
+        category: "Exercício / Trânsito",
+        explanation: {
+            article: "Art. 61",
+            transcription: "Art. 61 - Em caso de mudança de sede, será concedido um período de trânsito, até 8 (oito) dias, a contar do desligamento do funcionário.",
+            justification: "O prazo legal taxativo para trânsito é de até 8 dias.",
+            incorrectJustifications: {
+                A: "Incorreta. O prazo é 8, não 15.",
+                B: "Incorreta. O prazo é 8, não 30.",
+                D: "Incorreta. O prazo é 8.",
+                E: "Incorreta. O prazo é 8.",
+                F: "Incorreta. Não há distinção por distância no texto do artigo para ampliar o prazo."
+            },
+            page: "8"
+        }
+    },
+    {
+        questionNumber: 19,
+        question: "O funcionário público estadual poderá ausentar-se do Estado para missão ou estudo de interesse do serviço público. Nos termos do Art. 68, tal afastamento depende de:",
+        options: {
+            A: "Autorização do chefe imediato.",
+            B: "Comunicação prévia ao Secretário da Pasta.",
+            C: "Licença sem vencimentos.",
+            D: "Autorização expressa do Governador.",
+            E: "Aprovação da Assembleia Legislativa.",
+            F: "Autorização do Diretor do Departamento."
+        },
+        correctAnswer: "D",
+        category: "Afastamentos",
+        explanation: {
+            article: "Art. 68",
+            transcription: "Art. 68 O funcionário poderá ausentar-se do Estado [...] mediante autorização expressa do Governador.",
+            justification: "A competência para autorizar saída do Estado para missão/estudo é exclusiva do Governador.",
+            incorrectJustifications: {
+                A: "Incorreta. Chefe imediato não tem essa competência.",
+                B: "Incorreta. Exige autorização superior, não mera comunicação.",
+                C: "Incorreta. Pode ser com ou sem vencimentos (Art. 66), mas a condição principal é a autorização.",
+                E: "Incorreta. Não passa pelo Legislativo.",
+                F: "Incorreta. Diretor não tem competência para autorizar saída do Estado."
+            },
+            page: "8"
+        }
+    },
+    {
+        questionNumber: 20,
+        question: "Em caso de prisão do servidor, o Art. 70 determina regras específicas sobre o exercício e remuneração. Se o servidor for preso em flagrante ou preventiva:",
+        options: {
+            A: "O afastamento ocorre sem prejuízo da remuneração até a condenação final.",
+            B: "O servidor é automaticamente exonerado.",
+            C: "O servidor recebe 2/3 dos vencimentos enquanto estiver preso provisoriamente.",
+            D: "O afastamento é considerado licença para tratamento de saúde.",
+            E: "O servidor pode continuar exercendo o cargo se a prisão for domiciliar, sem prejuízo.",
+            F: "O servidor é considerado afastado do exercício do cargo, com prejuízo da remuneração, até a condenação ou absolvição."
+        },
+        correctAnswer: "F",
+        category: "Prisão do Servidor",
+        explanation: {
+            article: "Art. 70",
+            transcription: "Art. 70 - O SERVIDOR PRESO EM FLAGRANTE, PREVENTIVA... será considerado afastado do exercício do cargo, com prejuízo da remuneração...",
+            justification: "O estatuto determina a suspensão do pagamento (prejuízo da remuneração) durante a prisão cautelar.",
+            incorrectJustifications: {
+                A: "Incorreta. Há prejuízo da remuneração.",
+                B: "Incorreta. Não há exoneração automática; aguarda-se o trânsito em julgado.",
+                C: "Incorreta. A lei fala em prejuízo da remuneração (total), não redução para 2/3 (regra antiga ou de outros estatutos).",
+                D: "Incorreta. Não é licença saúde.",
+                E: "Incorreta. O artigo trata do afastamento pelo fato da prisão."
+            },
+            page: "9"
+        }
+    },
+    {
+        questionNumber: 21,
+        question: "Um funcionário que trabalha com substâncias radioativas apresenta indícios de lesões orgânicas. Conforme o Art. 71, a autoridade competente deve:",
+        options: {
+            A: "Reduzir a carga horária do servidor pela metade.",
+            B: "Determinar o afastamento imediato do trabalho, podendo atribuir-lhe tarefas sem risco ou conceder licença \"ex-officio\".",
+            C: "Conceder aposentadoria por invalidez imediatamente.",
+            D: "Transferir o servidor para outra Secretaria de Estado.",
+            E: "Aguardar o laudo definitivo para tomar qualquer providência.",
+            F: "Determinar o uso de equipamentos de proteção adicionais sem afastamento."
+        },
+        correctAnswer: "B",
+        category: "Saúde e Segurança",
+        explanation: {
+            article: "Art. 71",
+            transcription: "Art. 71 - As autoridades competentes determinarão o afastamento imediato do trabalho... podendo atribuir-lhe... tarefas sem risco... ou conceder-lhe licença 'ex-officio'...",
+            justification: "A prioridade é o afastamento do risco, realocando-o ou licenciando-o.",
+            incorrectJustifications: {
+                A: "Incorreta. A medida é o afastamento do risco, não redução de horas.",
+                C: "Incorreta. Aposentadoria é a última ratio, não a medida imediata.",
+                D: "Incorreta. Não exige transferência de Secretaria, mas de tarefas.",
+                E: "Incorreta. O afastamento deve ser imediato diante dos indícios.",
+                F: "Incorreta. Deve-se afastar o servidor do trabalho com risco."
+            },
+            page: "9"
+        }
+    },
+    {
+        questionNumber: 22,
+        question: "No tocante ao exercício de mandato de Vereador (Arts. 73-74), se a vereança for remunerada, o funcionário:",
+        options: {
+            A: "Deve afastar-se obrigatoriamente do cargo público sem remuneração.",
+            B: "Pode acumular as remunerações se houver compatibilidade de horários.",
+            C: "Afasta-se do cargo, com a faculdade de opção entre os subsídios do mandato e os vencimentos do cargo, inclusive vantagens pessoais.",
+            D: "Será exonerado a pedido.",
+            E: "Terá licença sem vencimentos obrigatória.",
+            F: "Perderá o tempo de serviço para fins de aposentadoria."
+        },
+        correctAnswer: "C",
+        category: "Mandato Eletivo",
+        explanation: {
+            article: "Art. 73",
+            transcription: "Art. 73 ... com a faculdade de opção entre os subsídios do mandato e os vencimentos ou a remuneração do cargo...",
+            justification: "O estatuto prevê o afastamento com direito de opção de vencimentos. (Nota: A CF/88 permite acumulação se houver compatibilidade, mas o Estatuto, anterior, traz essa regra de afastamento/opção que é cobrada conforme a lei seca estadual em questões específicas).",
+            incorrectJustifications: {
+                A: "Incorreta. Ele pode optar pela remuneração do cargo.",
+                B: "Incorreta. O Estatuto (Art. 73) foca na opção de remuneração e afastamento (texto original).",
+                D: "Incorreta. É afastamento, não exoneração.",
+                E: "Incorreta. Ele pode optar pelos vencimentos.",
+                F: "Incorreta. O tempo conta (Art. 78/82)."
+            },
+            page: "9"
+        }
+    },
+    {
+        questionNumber: 23,
+        question: "O Art. 78 enumera os casos considerados de efetivo exercício. Dentre as opções abaixo, assinale aquela que NÃO é considerada de efetivo exercício segundo o rol taxativo deste artigo (considerando revogações).",
+        options: {
+            A: "Férias.",
+            B: "Casamento, até 8 dias.",
+            C: "Falecimento de cônjuge, filhos, pais e irmãos, até 8 dias.",
+            D: "Licença à funcionária gestante.",
+            E: "Falecimento de tios e sobrinhos (parentes colaterais de 3º grau).",
+            F: "Licença-paternidade, por 5 dias."
+        },
+        correctAnswer: "E",
+        category: "Efetivo Exercício",
+        explanation: {
+            article: "Art. 78",
+            transcription: "III - falecimento do cônjuge, filhos, pais e irmãos, até 8 (oito) dias; IV- falecimento dos avós, netos, sogros, do padrasto ou madrasta, até 2 (dois) dias;",
+            justification: "O rol de parentes para luto (nojo) inclui até 2º grau e afins diretos, não estendendo a tios e sobrinhos (3º grau) para fins de efetivo exercício no Art. 78.",
+            incorrectJustifications: {
+                A: "Incorreta. Férias são efetivo exercício (Inciso I).",
+                B: "Incorreta. Gala (casamento) é efetivo exercício (Inciso II).",
+                C: "Incorreta. Luto de parentes próximos é efetivo exercício (Inciso III).",
+                D: "Incorreta. Licença gestante é efetivo exercício (Inciso VII).",
+                F: "Incorreta. Licença-paternidade é efetivo exercício (Inciso XVI)."
+            },
+            page: "9"
+        }
+    },
+    {
+        questionNumber: 24,
+        question: "A vacância do cargo decorre de diversas situações previstas no Art. 86. Qual das alternativas abaixo NÃO é uma forma de vacância prevista neste artigo?",
+        options: {
+            A: "Exoneração.",
+            B: "Demissão.",
+            C: "Transferência.",
+            D: "Aposentadoria.",
+            E: "Falecimento.",
+            F: "Suspensão."
+        },
+        correctAnswer: "F",
+        category: "Vacância",
+        explanation: {
+            article: "Art. 86",
+            transcription: "Art. 86- A vacância do cargo decorrerá de: I-exoneração; II - demissão; III-transferência; IV - acesso; V-aposentadoria; VI-falecimento.",
+            justification: "Suspensão é uma penalidade que mantém o vínculo (apenas suspende exercício/pagamento), não gerando vacância do cargo.",
+            incorrectJustifications: {
+                A: "Incorreta. Gera vacância.",
+                B: "Incorreta. Gera vacância (punitiva).",
+                C: "Incorreta. Gera vacância (deslocamento de cargo).",
+                D: "Incorreta. Gera vacância.",
+                E: "Incorreta. Gera vacância."
+            },
+            page: "10"
+        }
+    },
+    {
+        questionNumber: 25,
+        question: "O tempo de serviço prestado gratuitamente (Art. 85):",
+        options: {
+            A: "É contado para todos os efeitos legais.",
+            B: "É contado apenas para aposentadoria.",
+            C: "É contado apenas para disponibilidade.",
+            D: "É contado pela metade.",
+            E: "É contado para fins de promoção por antiguidade.",
+            F: "Não será computado para nenhum efeito."
+        },
+        correctAnswer: "F",
+        category: "Tempo de Serviço",
+        explanation: {
+            article: "Art. 85",
+            transcription: "Art. 85 - Não será computado, para nenhum efeito, o tempo de serviço gratuito.",
+            justification: "A vedação é total e expressa no Art. 85.",
+            incorrectJustifications: {
+                A: "Incorreta. A lei proíbe o cômputo.",
+                B: "Incorreta. Não conta para nada.",
+                C: "Incorreta. Não conta para nada.",
+                D: "Incorreta. Não conta, nem pela metade.",
+                E: "Incorreta. Não conta para nada."
+            },
+            page: "10"
+        }
+    },
+    {
+        questionNumber: 26,
+        question: "A proibição de acumulação remunerada de cargos públicos tem exceções constitucionais e estatutárias. Nos termos do Art. 171, é permitida a acumulação de:",
+        options: {
+            A: "Um cargo de professor com outro técnico ou científico, sem necessidade de compatibilidade de horários.",
+            B: "Dois cargos técnicos ou científicos.",
+            C: "Dois cargos de médico, desde que haja compatibilidade de horários.",
+            D: "Um cargo de juiz com um cargo de técnico administrativo.",
+            E: "Três cargos de professor, se a carga horária total não exceder 60 horas.",
+            F: "Um cargo de médico com um de enfermeiro."
+        },
+        correctAnswer: "C",
+        category: "Acumulação de Cargos",
+        explanation: {
+            article: "Art. 171, IV e § 1º",
+            transcription: "IV-a de dois cargos privativos de médico. § 1º- Em qualquer dos casos, a acumulação somente é permitida quando haja... compatibilidade de horários.",
+            justification: "A acumulação de dois cargos de médico é expressamente permitida, condicionada à compatibilidade de horários.",
+            incorrectJustifications: {
+                A: "Incorreta. Compatibilidade de horários é requisito essencial (§ 1º).",
+                B: "Incorreta. Não se permite acumular dois técnicos.",
+                D: "Incorreta. Juiz só acumula com magistério (Professor), não com técnico.",
+                E: "Incorreta. Limite é de dois cargos acumuláveis, não três.",
+                F: "Incorreta. A lei fala em dois de médico ou um de médico com outro de professor/técnico/científico (na CF, profissionais de saúde; no Estatuto antigo, foca em 'médico'). A opção C é a literal do Art. 171, IV."
+            },
+            page: "10"
+        }
+    },
+    {
+        questionNumber: 27,
+        question: "Verificado em processo administrativo que o funcionário acumula cargos ilegalmente e provada a má-fé (Art. 174):",
+        options: {
+            A: "O funcionário deverá optar por um dos cargos.",
+            B: "O funcionário será mantido no cargo mais antigo.",
+            C: "O funcionário será suspenso até regularizar a situação.",
+            D: "O funcionário será demitido de todos os cargos e obrigado a restituir o que recebeu indevidamente.",
+            E: "O funcionário será aposentado compulsoriamente.",
+            F: "O funcionário perderá apenas o cargo mais recente."
+        },
+        correctAnswer: "D",
+        category: "Acumulação Ilegal",
+        explanation: {
+            article: "Art. 174",
+            transcription: "Art. 174 ... será ele demitido de todos os cargos e funções e obrigado a restituir o que indevidamente houver recebido.",
+            justification: "Havendo má-fé, a punição é severa: demissão de tudo e restituição valores.",
+            incorrectJustifications: {
+                A: "Incorreta. Opção é para quem tem boa-fé ou no início do processo.",
+                B: "Incorreta. Isso ocorre se provada a boa-fé (§ 1º).",
+                C: "Incorreta. A pena é demissão.",
+                E: "Incorreta. Aposentadoria compulsória não é penalidade para acumulação.",
+                F: "Incorreta. Perde todos os cargos."
+            },
+            page: "11"
+        }
+    },
+    {
+        questionNumber: 28,
+        question: "Dentre os deveres do funcionário (Art. 241), consta o de cumprir as ordens superiores. Contudo, o estatuto faz uma ressalva importante. O funcionário deve representar (denunciar) quando as ordens forem:",
+        options: {
+            A: "De difícil cumprimento.",
+            B: "Contrárias aos seus interesses pessoais.",
+            C: "Emanadas de autoridade de outra repartição.",
+            D: "Dadas verbalmente.",
+            E: "Manifestamente ilegais.",
+            F: "Pouco eficientes para o serviço."
+        },
+        correctAnswer: "E",
+        category: "Deveres",
+        explanation: {
+            article: "Art. 241, II",
+            transcription: "II - Cumprir as ordens superiores, representando quando forem manifestamente ilegais;",
+            justification: "A obediência hierárquica não é absoluta; o servidor tem o dever de não cumprir e denunciar ordens manifestamente ilegais.",
+            incorrectJustifications: {
+                A: "Incorreta. Dificuldade não isenta o cumprimento.",
+                B: "Incorreta. Interesse público prevalece sobre o pessoal.",
+                C: "Incorreta. Se há hierarquia ou competência, deve cumprir.",
+                D: "Incorreta. Ordens verbais devem ser cumpridas (salvo se ilegais).",
+                F: "Incorreta. Ineficiência pode ser discutida, mas não gera dever automático de representação contra a ordem em si como ilegalidade."
+            },
+            page: "12 (Revisão Ricardo)"
+        }
+    },
+    {
+        questionNumber: 29,
+        question: "O Art. 242 proíbe o funcionário de retirar qualquer documento ou objeto da repartição. Essa proibição deixa de existir se:",
+        options: {
+            A: "O objeto for de pequeno valor.",
+            B: "O funcionário devolver no dia seguinte.",
+            C: "O funcionário for chefe de seção.",
+            D: "O documento for cópia e não original.",
+            E: "Houver prévia permissão da autoridade competente.",
+            F: "O funcionário estiver realizando trabalho em home office sem autorização formal."
+        },
+        correctAnswer: "E",
+        category: "Proibições",
+        explanation: {
+            article: "Art. 242, II",
+            transcription: "II - retirar, sem prévia permissão da autoridade competente, qualquer documento ou objeto existente na repartição;",
+            justification: "A proibição é condicionada ('sem prévia permissão'). Se houver permissão, o ato torna-se lícito.",
+            incorrectJustifications: {
+                A: "Incorreta. O valor não importa para a regra disciplinar.",
+                B: "Incorreta. A devolução posterior não anula a infração da retirada não autorizada.",
+                C: "Incorreta. Chefia não dá salvo-conduto automático para retirar bens sem seguir rito.",
+                D: "Incorreta. Documentos (originais ou não) da repartição são protegidos.",
+                F: "Incorreta. Home office exige formalização; retirada sem autorização continua proibida."
+            },
+            page: "13 (Revisão Ricardo)"
+        }
+    },
+    {
+        questionNumber: 30,
+        question: "No que tange às proibições (Art. 243), é vedado ao funcionário constituir-se procurador de partes perante qualquer repartição pública. A exceção a esta regra ocorre quando se trata de:",
+        options: {
+            A: "Interesse de amigo íntimo.",
+            B: "Interesse de qualquer parente até o 4º grau.",
+            C: "Causa de pequeno valor econômico.",
+            D: "Interesse de cônjuge ou parente até o segundo grau.",
+            E: "Processo administrativo disciplinar de colega de trabalho.",
+            F: "Interesse de entidade beneficente."
+        },
+        correctAnswer: "D",
+        category: "Proibições",
+        explanation: {
+            article: "Art. 243, IX",
+            transcription: "IX - constituir-se procurador... exceto quando se tratar de interesse de cônjuge ou parente até segundo grau (até irmãos);",
+            justification: "A lei abre exceção para atuação em causa própria familiar (cônjuge/parente até 2º grau).",
+            incorrectJustifications: {
+                A: "Incorreta. Amizade não gera exceção legal.",
+                B: "Incorreta. O limite é 2º grau, não 4º.",
+                C: "Incorreta. O valor da causa é irrelevante.",
+                E: "Incorreta. Não pode atuar como procurador de colega (salvo se parente).",
+                F: "Incorreta. Não há exceção para entidades beneficentes."
+            },
+            page: "15 (Revisão Ricardo)"
+        }
+    },
+        {
+        questionNumber: 31,
+        question: "O funcionário é responsável pelos prejuízos que causar à Fazenda Estadual. Segundo o Art. 245, essa responsabilidade caracteriza-se especialmente por:",
+        options: {
+            A: "Danos causados por força maior ou caso fortuito.",
+            B: "Desgaste natural de bens móveis pelo uso regular.",
+            C: "Pela sonegação de valores e objetos confiados à sua guarda ou responsabilidade.",
+            D: "Erro escusável em interpretação de lei complexa sem dolo.",
+            E: "Atos praticados por subordinados sem seu conhecimento ou ordem.",
+            F: "Furto ocorrido na repartição por terceiros, sem culpa do servidor."
+        },
+        correctAnswer: "C",
+        category: "Responsabilidades",
+        explanation: {
+            article: "Art. 245",
+            transcription: "Parágrafo único - Caracteriza-se especialmente a responsabilidade: I - pela sonegação de valores e objetos confiados à sua guarda ou responsabilidade...",
+            justification: "A lei elenca expressamente a sonegação de valores como uma das hipóteses especiais de caracterização da responsabilidade funcional.",
+            incorrectJustifications: {
+                A: "Incorreta. A força maior geralmente exclui a responsabilidade por romper o nexo causal.",
+                B: "Incorreta. O desgaste natural decorrente do uso regular não gera dever de indenizar.",
+                D: "Incorreta. O erro escusável (perdoável) pode afastar a responsabilidade, diferentemente da sonegação que é conduta grave citada na lei.",
+                E: "Incorreta. A responsabilidade é subjetiva e pessoal; o servidor não responde objetivamente por atos de terceiros sem sua participação.",
+                F: "Incorreta. Se não houve culpa do servidor (negligência, imprudência ou imperícia) na guarda, o furto por terceiro não gera responsabilidade ao funcionário."
+            },
+            page: "19 (Revisão Ricardo)"
+        }
+    },
+    {
+        questionNumber: 32,
+        question: "A responsabilidade administrativa do funcionário (Art. 250):",
+        options: {
+            A: "Depende da condenação prévia na esfera criminal para ser apurada.",
+            B: "Extingue-se automaticamente com a absolvição criminal por falta de provas.",
+            C: "É subsidiária à responsabilidade civil, só sendo aplicada se não houver reparação do dano.",
+            D: "Não pode ser apurada simultaneamente com a penal, devendo aguardar o trânsito em julgado.",
+            E: "É independente da civil e da criminal.",
+            F: "Depende da reparação do dano ao erário para ser iniciada."
+        },
+        correctAnswer: "E",
+        category: "Responsabilidades",
+        explanation: {
+            article: "Art. 250",
+            transcription: "§ 1º - A responsabilidade administrativa é independente da civil e da criminal.",
+            justification: "O estatuto consagra o princípio da independência das instâncias. A punição administrativa não depende do desfecho civil ou criminal (salvo negativa de autoria/fato).",
+            incorrectJustifications: {
+                A: "Incorreta. As instâncias são independentes; a administração não precisa aguardar o Judiciário.",
+                B: "Incorreta. A absolvição por falta de provas não vincula a administração (só negativa de fato ou autoria vinculam).",
+                C: "Incorreta. A responsabilidade administrativa é autônoma e direta, não subsidiária.",
+                D: "Incorreta. Os processos podem (e devem) correr simultaneamente (Art. 302).",
+                F: "Incorreta. O processo disciplinar independe da reparação do dano (embora a reparação possa atenuar ou extinguir punibilidade em casos leves de autocomposição)."
+            },
+            page: "27 (Materia 1)"
+        }
+    },
+    {
+        questionNumber: 33,
+        question: "Quais são as penas disciplinares previstas no Art. 251 da Lei nº 10.261/1968?",
+        options: {
+            A: "Advertência, Suspensão, Multa e Demissão.",
+            B: "Advertência, Suspensão, Exoneração e Cassação de aposentadoria.",
+            C: "Repreensão, Suspensão convertida em multa e Transferência compulsória.",
+            D: "Repreensão, Suspensão, Multa, Demissão, Demissão a bem do serviço público e Cassação de aposentadoria ou disponibilidade.",
+            E: "Multa, Suspensão, Demissão e Prisão administrativa.",
+            F: "Repreensão, Suspensão, Remoção e Demissão."
+        },
+        correctAnswer: "D",
+        category: "Penalidades",
+        explanation: {
+            article: "Art. 251",
+            transcription: "São penas disciplinares: I - repreensão; II - suspensão; III - multa; IV - demissão; V - demissão a bem do serviço público; e VI - cassação de aposentadoria ou disponibilidade.",
+            justification: "O rol taxativo do artigo 251 inclui exatamente estas seis modalidades.",
+            incorrectJustifications: {
+                A: "Incorreta. 'Advertência' não é pena prevista na Lei 10.261/68 (é da Lei 8.112 Federal).",
+                B: "Incorreta. 'Exoneração' não é pena, é forma de vacância. 'Advertência' não existe nesta lei.",
+                C: "Incorreta. 'Transferência compulsória' não é pena disciplinar neste estatuto.",
+                E: "Incorreta. 'Prisão administrativa' não existe mais no ordenamento jurídico constitucional.",
+                F: "Incorreta. 'Remoção' é forma de deslocamento, não penalidade."
+            },
+            page: "16 (Revisão Ricardo)"
+        }
+    },
+    {
+        questionNumber: 34,
+        question: "A pena de repreensão (Art. 253) será aplicada por escrito nos casos de:",
+        options: {
+            A: "Falta grave ou reincidência em falta leve.",
+            B: "Indisciplina ou falta de cumprimento dos deveres.",
+            C: "Abandono de cargo.",
+            D: "Procedimento irregular de natureza grave.",
+            E: "Inassiduidade.",
+            F: "Aplicação indevida de dinheiros públicos."
+        },
+        correctAnswer: "B",
+        category: "Penalidades",
+        explanation: {
+            article: "Art. 253",
+            transcription: "A pena de repreensão será aplicada por escrito, nos casos de indisciplina ou falta de cumprimento dos deveres.",
+            justification: "A repreensão é a penalidade mais leve, destinada a infrações de menor potencial ofensivo como indisciplina e descumprimento de deveres.",
+            incorrectJustifications: {
+                A: "Incorreta. Falta grave ou reincidência ensejam Suspensão (Art. 254).",
+                C: "Incorreta. Abandono de cargo (atualmente inassiduidade) enseja Demissão.",
+                D: "Incorreta. Procedimento irregular grave enseja Demissão.",
+                E: "Incorreta. Inassiduidade enseja Demissão.",
+                F: "Incorreta. Aplicação indevida de dinheiros públicos enseja Demissão."
+            },
+            page: "16 (Revisão Ricardo)"
+        }
+    },
+    {
+        questionNumber: 35,
+        question: "A pena de suspensão não excederá de 90 dias. Segundo o Art. 254, § 2º, a autoridade pode converter a suspensão em multa, na base de 50% por dia de vencimento, quando:",
+        options: {
+            A: "Houver conveniência para o serviço, sendo o funcionário obrigado a permanecer em serviço.",
+            B: "O funcionário solicitar por motivos financeiros.",
+            C: "O funcionário for primário e tiver bons antecedentes.",
+            D: "A falta for de natureza leve.",
+            E: "O funcionário estiver próximo da aposentadoria.",
+            F: "Não houver substituto para o cargo."
+        },
+        correctAnswer: "A",
+        category: "Penalidades",
+        explanation: {
+            article: "Art. 254, § 2º",
+            transcription: "A autoridade que aplicar a pena de suspensão poderá converter essa penalidade em multa... sendo o funcionário, nesse caso, obrigado a permanecer em serviço.",
+            justification: "A conversão é discricionariedade da administração, baseada na necessidade do serviço (o funcionário é *obrigado* a ficar), não um direito subjetivo do servidor.",
+            incorrectJustifications: {
+                B: "Incorreta. Não depende de solicitação do funcionário.",
+                C: "Incorreta. A primariedade não é o requisito legal para a conversão (embora influencie na dosimetria).",
+                D: "Incorreta. Suspensão aplica-se a faltas graves ou reincidência, não leves.",
+                E: "Incorreta. A proximidade da aposentadoria não é critério legal.",
+                F: "Incorreta. Embora a falta de substituto indique conveniência, a lei usa a expressão genérica que implica interesse do serviço (obrigação de permanecer)."
+            },
+            page: "16 (Revisão Ricardo)"
+        }
+    },
+    {
+        questionNumber: 36,
+        question: "A pena de demissão será aplicada nos casos previstos no Art. 256. Assinale a alternativa que contém um caso de Demissão Simples (não a bem do serviço público) segundo a atual redação.",
+        options: {
+            A: "Incontinência pública e escandalosa.",
+            B: "Ofensas físicas em serviço.",
+            C: "Ineficiência no serviço (quando impossível a readaptação).",
+            D: "Revelação de segredos do cargo.",
+            E: "Lesão aos cofres públicos.",
+            F: "Recebimento de propina."
+        },
+        correctAnswer: "C",
+        category: "Penalidades",
+        explanation: {
+            article: "Art. 256",
+            transcription: "Será aplicada a pena de demissão nos casos de: ... III - ineficiência no serviço;",
+            justification: "A ineficiência no serviço (após tentada a readaptação) é uma das hipóteses do Art. 256 (Demissão simples). As outras opções são do Art. 257 (Demissão a bem do serviço público).",
+            incorrectJustifications: {
+                A: "Incorreta. Demissão a bem do serviço público (Art. 257, I).",
+                B: "Incorreta. Demissão a bem do serviço público (Art. 257, V).",
+                D: "Incorreta. Demissão a bem do serviço público (Art. 257, III).",
+                E: "Incorreta. Demissão a bem do serviço público (Art. 257, VI).",
+                F: "Incorreta. Demissão a bem do serviço público (Art. 257, VII)."
+            },
+            page: "17 (Revisão Ricardo)"
+        }
+    },
+    {
+        questionNumber: 37,
+        question: "A inassiduidade, punida com demissão, configura-se, segundo o Art. 256, § 1º, pela ausência ao serviço sem causa justificável por:",
+        options: {
+            A: "Mais de 30 dias consecutivos.",
+            B: "Mais de 15 dias úteis consecutivos ou 30 intercalados.",
+            C: "Mais de 10 dias consecutivos ou 15 intercalados.",
+            D: "Mais de 15 dias consecutivos ou mais de 20 dias úteis intercalados durante um ano.",
+            E: "Mais de 60 dias intercalados no ano.",
+            F: "15 dias consecutivos exatos."
+        },
+        correctAnswer: "D",
+        category: "Penalidades",
+        explanation: {
+            article: "Art. 256, § 1º",
+            transcription: "Considerar-se-á inassiduidade a ausência ao serviço, sem causa justificável, por mais de 15 dias consecutivos, ou por mais de 20 dias úteis intercalados, durante 1 ano.",
+            justification: "A lei é específica: >15 consecutivos ou >20 úteis intercalados.",
+            incorrectJustifications: {
+                A: "Incorreta. O prazo consecutivo é mais de 15, não 30.",
+                B: "Incorreta. Mistura conceitos; são 15 consecutivos (corridos, com a regra do §3º) e 20 intercalados (úteis).",
+                C: "Incorreta. Prazos inferiores ao legal.",
+                E: "Incorreta. Prazo muito superior ao legal.",
+                F: "Incorreta. A lei exige 'mais de 15', ou seja, a partir do 16º dia."
+            },
+            page: "18 (Revisão Ricardo)"
+        }
+    },
+    {
+        questionNumber: 38,
+        question: "A pena de Demissão a Bem do Serviço Público (Art. 257) é mais gravosa. Dentre as opções, qual enseja essa penalidade?",
+        options: {
+            A: "Ineficiência no serviço.",
+            B: "Aplicação indevida de dinheiros públicos.",
+            C: "Praticar o comércio de joias na repartição.",
+            D: "Faltar ao serviço por 25 dias intercalados.",
+            E: "Não ter boa conduta na vida privada (sem escândalo).",
+            F: "Praticar insubordinação grave."
+        },
+        correctAnswer: "F",
+        category: "Penalidades",
+        explanation: {
+            article: "Art. 257",
+            transcription: "Será aplicada a pena de demissão a bem do serviço público ao funcionário que: ... IV - praticar insubordinação grave;",
+            justification: "Insubordinação grave está listada no Art. 257.",
+            incorrectJustifications: {
+                A: "Incorreta. Demissão simples (Art. 256, III).",
+                B: "Incorreta. Demissão simples (Art. 256, IV).",
+                C: "Incorreta. Proibição punível com Repreensão ou Suspensão (Art. 242, VII), salvo se configurar crime ou improbidade.",
+                D: "Incorreta. Configura inassiduidade (Demissão simples).",
+                E: "Incorreta. O Art. 257, I exige 'incontinência pública e escandalosa'. Má conduta simples pode ser repreensão/suspensão."
+            },
+            page: "19 (Revisão Ricardo)"
+        }
+    },
+    {
+        questionNumber: 39,
+        question: "A prescrição das faltas disciplinares (Art. 261) ocorre em diferentes prazos. A falta sujeita à pena de demissão prescreve em:",
+        options: {
+            A: "1 ano.",
+            B: "2 anos.",
+            C: "3 anos.",
+            D: "5 anos.",
+            E: "10 anos.",
+            F: "Não prescreve."
+        },
+        correctAnswer: "D",
+        category: "Prescrição",
+        explanation: {
+            article: "Art. 261, II",
+            transcription: "II - Da falta sujeita à pena de demissão... em 5 anos;",
+            justification: "Faltas graves (demissão, demissão a bem do serviço, cassação) prescrevem em 5 anos.",
+            incorrectJustifications: {
+                A: "Incorreta. Prazo inexistente na lei.",
+                B: "Incorreta. 2 anos é para repreensão, suspensão e multa.",
+                C: "Incorreta. Prazo inexistente na lei.",
+                E: "Incorreta. Prazo inexistente (exceto se for crime com prescrição maior).",
+                F: "Incorreta. A prescrição administrativa existe."
+            },
+            page: "18 (Materia 1)"
+        }
+    },
+    {
+        questionNumber: 40,
+        question: "A prescrição da falta punível com repreensão, suspensão ou multa ocorre em:",
+        options: {
+            A: "2 anos.",
+            B: "1 ano.",
+            C: "180 dias.",
+            D: "5 anos.",
+            E: "6 meses.",
+            F: "3 anos."
+        },
+        correctAnswer: "A",
+        category: "Prescrição",
+        explanation: {
+            article: "Art. 261, I",
+            transcription: "I - Da falta sujeita à pena de repreensão, suspensão ou multa, em 2 anos;",
+            justification: "Infrações leves e médias prescrevem em 2 anos.",
+            incorrectJustifications: {
+                B: "Incorreta. Prazo incorreto.",
+                C: "Incorreta. Prazo incorreto.",
+                D: "Incorreta. 5 anos é para demissões e cassação.",
+                E: "Incorreta. Prazo incorreto.",
+                F: "Incorreta. Prazo incorreto."
+            },
+            page: "18 (Materia 1)"
+        }
+    },
+    {
+        questionNumber: 41,
+        question: "Segundo o Art. 260, qual das autoridades abaixo NÃO tem competência originária para aplicar a pena de demissão?",
+        options: {
+            A: "O Governador.",
+            B: "Os Secretários de Estado.",
+            C: "O Procurador Geral do Estado.",
+            D: "O Controlador Geral do Estado.",
+            E: "Os Superintendentes de Autarquia.",
+            F: "O Chefe de Gabinete."
+        },
+        correctAnswer: "F",
+        category: "Competência",
+        explanation: {
+            article: "Art. 260",
+            transcription: "III - Os Chefes de Gabinete, até a de suspensão;",
+            justification: "Chefes de Gabinete têm competência limitada até a suspensão. Demissão é competência das autoridades de cúpula listadas nos incisos I e II.",
+            incorrectJustifications: {
+                A: "Incorreta. Governador pode aplicar todas.",
+                B: "Incorreta. Secretários podem aplicar todas (inciso II).",
+                C: "Incorreta. PGE pode aplicar todas (inciso II).",
+                D: "Incorreta. CGE pode aplicar todas (inciso II).",
+                E: "Incorreta. Superintendentes podem aplicar todas (inciso II)."
+            },
+            page: "13 (Materia 1)"
+        }
+    },
+    {
+        questionNumber: 42,
+        question: "A apuração preliminar (Art. 265) deve ser realizada quando a infração não estiver suficientemente caracterizada ou a autoria não definida. O prazo para sua conclusão é de:",
+        options: {
+            A: "10 dias.",
+            B: "15 dias.",
+            C: "20 dias.",
+            D: "60 dias.",
+            E: "30 dias.",
+            F: "90 dias."
+        },
+        correctAnswer: "E",
+        category: "Procedimento Disciplinar",
+        explanation: {
+            article: "Art. 265, § 1º",
+            transcription: "§ 1º - A apuração preliminar deverá ser concluída no prazo de 30 (trinta) dias.",
+            justification: "A lei fixa o prazo de 30 dias para a conclusão dessa fase investigativa.",
+            incorrectJustifications: {
+                A: "Incorreta. Prazo de recurso ou relatório.",
+                B: "Incorreta. Prazo de diligência.",
+                C: "Incorreta. Prazo de julgamento.",
+                D: "Incorreta. Prazo da sindicância.",
+                F: "Incorreta. Prazo do processo administrativo."
+            },
+            page: "25 (Materia 1)"
+        }
+    },
+    {
+        questionNumber: 43,
+        question: "Durante a apuração de irregularidades, pode ser determinado o afastamento preventivo do servidor (Art. 266). O prazo desse afastamento é de:",
+        options: {
+            A: "Até 180 dias, prorrogáveis uma única vez por igual período.",
+            B: "Até 60 dias, improrrogáveis.",
+            C: "Até 90 dias, prorrogáveis por igual período.",
+            D: "Até o final do processo, sem limite de dias.",
+            E: "30 dias, renováveis sucessivamente.",
+            F: "120 dias, sem prorrogação."
+        },
+        correctAnswer: "A",
+        category: "Medidas Cautelares",
+        explanation: {
+            article: "Art. 266, I",
+            transcription: "I - afastamento preventivo do servidor... até 180 dias, prorrogáveis uma única vez por igual período;",
+            justification: "O prazo máximo inicial é 180 dias, admitindo uma prorrogação igual (totalizando teoricamente até 360 dias).",
+            incorrectJustifications: {
+                B: "Incorreta. Prazo muito curto.",
+                C: "Incorreta. O prazo base é 180.",
+                D: "Incorreta. Há limite temporal definido.",
+                E: "Incorreta. O prazo é maior e a prorrogação é única.",
+                F: "Incorreta. O prazo e a condição de prorrogação estão errados."
+            },
+            page: "27 (Materia 1)"
+        }
+    },
+    {
+        questionNumber: 44,
+        question: "A Sindicância é o procedimento disciplinar aplicável quando a falta, por sua natureza, possa determinar as penas de:",
+        options: {
+            A: "Demissão e Cassação.",
+            B: "Apenas Repreensão.",
+            C: "Repreensão, Suspensão ou Multa.",
+            D: "Qualquer penalidade, dependendo da gravidade.",
+            E: "Demissão a bem do serviço público.",
+            F: "Apenas Multa."
+        },
+        correctAnswer: "C",
+        category: "Procedimento Disciplinar",
+        explanation: {
+            article: "Art. 269",
+            transcription: "Será instaurada sindicância quando a falta disciplinar, por sua natureza, possa determinar as penas de repreensão, suspensão ou multa.",
+            justification: "A sindicância é para infrações leves e médias (que não geram ruptura do vínculo).",
+            incorrectJustifications: {
+                A: "Incorreta. Exige Processo Administrativo.",
+                B: "Incorreta. Abrange também suspensão e multa.",
+                D: "Incorreta. Penas graves exigem PAD.",
+                E: "Incorreta. Exige Processo Administrativo.",
+                F: "Incorreta. Abrange também repreensão e suspensão."
+            },
+            page: "24 (Revisão Ricardo)"
+        }
+    },
+    {
+        questionNumber: 45,
+        question: "O Processo Administrativo é obrigatório quando a falta disciplinar possa determinar as penas de:",
+        options: {
+            A: "Suspensão superior a 30 dias.",
+            B: "Multa grave.",
+            C: "Repreensão por reincidência.",
+            D: "Demissão, Demissão a bem do serviço público ou Cassação de aposentadoria/disponibilidade.",
+            E: "Suspensão de qualquer duração.",
+            F: "Afastamento preventivo."
+        },
+        correctAnswer: "D",
+        category: "Procedimento Disciplinar",
+        explanation: {
+            article: "Art. 270",
+            transcription: "Será obrigatório o processo administrativo quando a falta disciplinar... possa determinar as penas de demissão, de demissão a bem do serviço público e de cassação...",
+            justification: "O rito mais solene (PAD) é reservado para as punições que rompem o vínculo funcional.",
+            incorrectJustifications: {
+                A: "Incorreta. Suspensão (qualquer prazo) pode ser por Sindicância.",
+                B: "Incorreta. Multa é por Sindicância.",
+                C: "Incorreta. Sindicância.",
+                E: "Incorreta. Sindicância.",
+                F: "Incorreta. Afastamento é cautelar, não pena."
+            },
+            page: "24 (Revisão Ricardo)"
+        }
+    },
+    {
+        questionNumber: 46,
+        question: "No Processo Administrativo, a citação do acusado será feita pessoalmente, no mínimo:",
+        options: {
+            A: "24 horas antes do interrogatório.",
+            B: "3 dias antes do interrogatório.",
+            C: "2 dias antes do interrogatório.",
+            D: "5 dias antes do interrogatório.",
+            E: "10 dias antes do interrogatório.",
+            F: "15 dias antes do interrogatório."
+        },
+        correctAnswer: "C",
+        category: "Procedimento Disciplinar",
+        explanation: {
+            article: "Art. 278, § 2º",
+            transcription: "§ 2º A citação do acusado será feita pessoalmente, no mínimo 2 dias antes do interrogatório...",
+            justification: "A lei estipula a antecedência mínima de 2 dias para a citação pessoal.",
+            incorrectJustifications: {
+                A: "Incorreta. O prazo é 2 dias.",
+                B: "Incorreta. O prazo é 2 dias.",
+                D: "Incorreta. O prazo é 2 dias.",
+                E: "Incorreta. 10 dias é para edital.",
+                F: "Incorreta. O prazo é 2 dias."
+            },
+            page: "34 (Revisão Ricardo)"
+        }
+    },
+    {
+        questionNumber: 47,
+        question: "Se o acusado não for encontrado para citação pessoal, far-se-á a citação por edital. O prazo para publicação do edital antes do interrogatório é de no mínimo (Art. 278, § 3º):",
+        options: {
+            A: "5 dias.",
+            B: "8 dias.",
+            C: "15 dias.",
+            D: "10 dias.",
+            E: "20 dias.",
+            F: "30 dias."
+        },
+        correctAnswer: "D",
+        category: "Procedimento Disciplinar",
+        explanation: {
+            article: "Art. 278, § 3º",
+            transcription: "§ 3º ... a citação far-se-á por edital... no mínimo 10 dias antes do interrogatório.",
+            justification: "Para citação ficta (edital), a lei exige antecedência maior, de 10 dias.",
+            incorrectJustifications: {
+                A: "Incorreta. Prazo é 10 dias.",
+                B: "Incorreta. Prazo é 10 dias.",
+                C: "Incorreta. Prazo é 10 dias.",
+                E: "Incorreta. Prazo é 10 dias.",
+                F: "Incorreta. Prazo é 10 dias."
+            },
+            page: "34 (Revisão Ricardo)"
+        }
+    },
+    {
+        questionNumber: 48,
+        question: "No processo administrativo, o acusado tem o direito de arrolar testemunhas. O número máximo de testemunhas que cada acusado pode arrolar é (Art. 283, § 1º):",
+        options: {
+            A: "3 testemunhas.",
+            B: "5 testemunhas.",
+            C: "8 testemunhas.",
+            D: "10 testemunhas.",
+            E: "Ilimitado.",
+            F: "2 testemunhas."
+        },
+        correctAnswer: "B",
+        category: "Procedimento Disciplinar",
+        explanation: {
+            article: "Art. 283, § 1º",
+            transcription: "§ 1º O presidente e cada acusado poderão arrolar até 5 testemunhas.",
+            justification: "No PAD, o limite é 5. Na sindicância, o limite é 3.",
+            incorrectJustifications: {
+                A: "Incorreta. 3 é o limite da Sindicância.",
+                C: "Incorreta. Excede o limite legal.",
+                D: "Incorreta. Excede o limite legal.",
+                E: "Incorreta. Há limite legal.",
+                F: "Incorreta. Abaixo do limite máximo permitido."
+            },
+            page: "33 (Revisão Ricardo)"
+        }
+    },
+    {
+        questionNumber: 49,
+        question: "Após a fase probatória do processo administrativo, a defesa poderá apresentar alegações finais no prazo de (Art. 292):",
+        options: {
+            A: "3 dias.",
+            B: "5 dias.",
+            C: "10 dias.",
+            D: "7 dias.",
+            E: "15 dias.",
+            F: "20 dias."
+        },
+        correctAnswer: "D",
+        category: "Procedimento Disciplinar",
+        explanation: {
+            article: "Art. 292",
+            transcription: "Encerrada a fase probatória, dar-se-á vista dos autos à defesa, que poderá apresentar alegações finais, no prazo de 7 (sete) dias.",
+            justification: "O prazo específico para alegações finais no estatuto é de 7 dias.",
+            incorrectJustifications: {
+                A: "Incorreta. Prazo incorreto.",
+                B: "Incorreta. Prazo incorreto.",
+                C: "Incorreta. 10 dias é o prazo do relatório (Art. 293).",
+                E: "Incorreta. Prazo incorreto.",
+                F: "Incorreta. Prazo incorreto."
+            },
+            page: "33 (Revisão Ricardo)"
+        }
+    },
+    {
+        questionNumber: 50,
+        question: "Relatado o processo administrativo pela comissão, a autoridade julgadora deverá proferir a decisão no prazo de (Art. 295):",
+        options: {
+            A: "10 dias.",
+            B: "20 dias.",
+            C: "30 dias.",
+            D: "60 dias.",
+            E: "90 dias.",
+            F: "5 dias."
+        },
+        correctAnswer: "B",
+        category: "Procedimento Disciplinar",
+        explanation: {
+            article: "Art. 295",
+            transcription: "Recebendo o processo relatado, a autoridade... deverá, no prazo de 20 (vinte) dias, proferir o julgamento...",
+            justification: "A autoridade tem 20 dias para julgar ou pedir diligências.",
+            incorrectJustifications: {
+                A: "Incorreta. Prazo do relatório.",
+                C: "Incorreta. Prazo de recurso.",
+                D: "Incorreta. Prazo da sindicância.",
+                E: "Incorreta. Prazo do PAD.",
+                F: "Incorreta. Prazo para manifestação da defesa em diligência."
+            },
+            page: "33 (Revisão Ricardo)"
+        }
+    },
+    {
+        questionNumber: 51,
+        question: "Da decisão que aplicar penalidade, caberá recurso por uma única vez. O prazo para interposição desse recurso é de (Art. 312):",
+        options: {
+            A: "5 dias.",
+            B: "10 dias.",
+            C: "15 dias.",
+            D: "20 dias.",
+            E: "30 dias.",
+            F: "60 dias."
+        },
+        correctAnswer: "E",
+        category: "Recursos",
+        explanation: {
+            article: "Art. 312, § 1º",
+            transcription: "§ 1º - O prazo para recorrer é de 30 dias, contados da publicação da decisão...",
+            justification: "O prazo recursal administrativo nesta lei é de 30 dias.",
+            incorrectJustifications: {
+                A: "Incorreta. Prazo curto demais.",
+                B: "Incorreta. 10 dias é o prazo para a autoridade reconsiderar.",
+                C: "Incorreta. Prazo incorreto.",
+                D: "Incorreta. Prazo incorreto.",
+                F: "Incorreta. Prazo longo demais."
+            },
+            page: "25 (Revisão Ricardo)"
+        }
+    },
+    {
+        questionNumber: 52,
+        question: "A Revisão de processo administrativo (Art. 315) pode ser requerida:",
+        options: {
+            A: "Apenas dentro de 5 anos após a decisão.",
+            B: "Apenas se houver novas testemunhas.",
+            C: "A qualquer tempo, se surgirem fatos novos ou vícios insanáveis.",
+            D: "Somente pela administração (ex-officio).",
+            E: "Apenas antes da prescrição da pena.",
+            F: "No prazo de 2 anos após o trânsito em julgado administrativo."
+        },
+        correctAnswer: "C",
+        category: "Revisão",
+        explanation: {
+            article: "Art. 315",
+            transcription: "Admitir-se-á, a qualquer tempo, a revisão de punição disciplinar... se surgirem fatos ou circunstâncias ainda não apreciados, ou vícios insanáveis de procedimento...",
+            justification: "Não há prazo decadencial para a revisão (a qualquer tempo), desde que haja fatos novos ou vícios.",
+            incorrectJustifications: {
+                A: "Incorreta. É a qualquer tempo.",
+                B: "Incorreta. Não se limita a testemunhas, mas a fatos/vícios.",
+                D: "Incorreta. Pode ser requerida pelo interessado ou familiares.",
+                E: "Incorreta. É a qualquer tempo.",
+                F: "Incorreta. É a qualquer tempo."
+            },
+            page: "26 (Revisão Ricardo)"
+        }
+    },
+    {
+        questionNumber: 53,
+        question: "Na revisão do processo, o ônus da prova cabe (Art. 315, § 4º):",
+        options: {
+            A: "À Administração Pública.",
+            B: "À Comissão Processante.",
+            C: "Ao Requerente.",
+            D: "Ao Ministério Público.",
+            E: "Ao Chefe da Repartição.",
+            F: "Ao Juiz de Direito."
+        },
+        correctAnswer: "C",
+        category: "Revisão",
+        explanation: {
+            article: "Art. 315, § 4º",
+            transcription: "§ 4º - O ônus da prova cabe ao requerente.",
+            justification: "Diferente do processo punitivo onde a Administração prova a culpa, na revisão, quem alega a injustiça (requerente) deve provar.",
+            incorrectJustifications: {
+                A: "Incorreta. No processo punitivo sim, na revisão não.",
+                B: "Incorreta. A comissão analisa, não tem ônus de provar a inocência na revisão.",
+                D: "Incorreta. MP não é parte necessária na revisão administrativa.",
+                E: "Incorreta. Não cabe ao chefe.",
+                F: "Incorreta. É processo administrativo, não judicial."
+            },
+            page: "26 (Revisão Ricardo)"
+        }
+    },
+    {
+        questionNumber: 54,
+        question: "A pena imposta em processo disciplinar pode ser agravada pela revisão? (Art. 316)",
+        options: {
+            A: "Sim, se surgirem provas de fato mais grave.",
+            B: "Sim, a critério da autoridade revisora.",
+            C: "Não, a pena não pode ser agravada pela revisão.",
+            D: "Sim, mas apenas se a revisão for pedida pela administração.",
+            E: "Sim, se houver reincidência descoberta posteriormente.",
+            F: "Não, salvo se for crime hediondo."
+        },
+        correctAnswer: "C",
+        category: "Revisão",
+        explanation: {
+            article: "Art. 316",
+            transcription: "Art. 316 - A pena imposta não poderá ser agravada pela revisão.",
+            justification: "O princípio da 'non reformatio in pejus' é absoluto na revisão administrativa disciplinar prevista neste estatuto.",
+            incorrectJustifications: {
+                A: "Incorreta. Vedação expressa.",
+                B: "Incorreta. Vedação expressa.",
+                D: "Incorreta. Vedação expressa.",
+                E: "Incorreta. Vedação expressa.",
+                F: "Incorreta. Vedação expressa, sem exceções para crimes."
+            },
+            page: "26 (Revisão Ricardo)"
+        }
+    },
+    {
+        questionNumber: 55,
+        question: "O servidor público 'A' faltou ao serviço por 16 dias consecutivos sem justificativa. O servidor 'B' faltou por 25 dias úteis intercalados durante o ano de 2023, também sem justificativa. Segundo o estatuto, quem cometeu a infração de inassiduidade sujeita a demissão?",
+        options: {
+            A: "Apenas 'A'.",
+            B: "Apenas 'B'.",
+            C: "Ambos, 'A' e 'B'.",
+            D: "Nenhum dos dois, pois 'A' precisaria faltar 30 dias.",
+            E: "Nenhum dos dois, pois 'B' precisaria faltar 30 dias intercalados.",
+            F: "Apenas 'A', se as faltas de 'B' não causaram prejuízo ao serviço."
+        },
+        correctAnswer: "C",
+        category: "Inassiduidade",
+        explanation: {
+            article: "Art. 256, § 1º",
+            transcription: "Considerar-se-á inassiduidade a ausência... por mais de 15 dias consecutivos, ou por mais de 20 dias úteis intercalados...",
+            justification: "A (>15 consecutivos) e B (>20 intercalados) preenchem os requisitos objetivos da inassiduidade.",
+            incorrectJustifications: {
+                A: "Incorreta. B também cometeu (25 > 20).",
+                B: "Incorreta. A também cometeu (16 > 15).",
+                D: "Incorreta. O limite não é 30.",
+                E: "Incorreta. O limite é 20 intercalados.",
+                F: "Incorreta. O prejuízo é presumido pela lei nos critérios objetivos."
+            },
+            page: "18 (Revisão Ricardo)"
+        }
+    },
+    {
+        questionNumber: 56,
+        question: "Dr. Xavier, médico do Estado, deseja acumular seu cargo com outro cargo público. Nos termos da Constituição e do Estatuto (Art. 171), essa acumulação é lícita se o segundo cargo for:",
+        options: {
+            A: "De Juiz de Direito.",
+            B: "De Professor.",
+            C: "De Técnico Administrativo.",
+            D: "De Delegado de Polícia.",
+            E: "De Escrevente Técnico Judiciário.",
+            F: "De Oficial Administrativo."
+        },
+        correctAnswer: "B",
+        category: "Acumulação",
+        explanation: {
+            article: "Art. 171",
+            transcription: "É vedada a acumulação... exceto: ... III - a de um cargo de professor e outro técnico ou científico;",
+            justification: "Médico é cargo científico/técnico. Pode acumular com um de Professor (Art. 171, III) ou com outro de Médico (Art. 171, IV). Das opções, Professor é a única válida.",
+            incorrectJustifications: {
+                A: "Incorreta. Juiz acumula com Professor, não com outro técnico (regra específica da magistratura).",
+                C: "Incorreta. Técnico com Técnico/Científico não pode (exceto 2 de saúde ou 2 professores).",
+                D: "Incorreta. Delegado é jurídico/técnico, mas a regra geral de acumulação é restrita.",
+                E: "Incorreta. Escrevente é técnico, Médico é científico. A Constituição permite 2 de saúde ou 1 prof + 1 tec/cient. Mas a opção B (Professor) é a clássica permitida.",
+                F: "Incorreta. Oficial é técnico, não acumula com científico se não for professor."
+            },
+            page: "15 (Revisão Ricardo)"
+        }
+    },
+    {
+        questionNumber: 57,
+        question: "Mariana, servidora estadual, cometeu uma falta punível com suspensão em 01/01/2020. A administração só tomou conhecimento e instaurou sindicância em 01/02/2023. O que ocorreu com a punibilidade?",
+        options: {
+            A: "A falta prescreveu, pois o prazo para suspensão é de 2 anos.",
+            B: "A falta não prescreveu, pois o prazo é de 5 anos.",
+            C: "A prescrição foi interrompida em 01/02/2023, reiniciando a contagem.",
+            D: "A falta prescreveu em 180 dias.",
+            E: "Mariana deve ser punida, pois a prescrição não corre contra a administração.",
+            F: "A prescrição só ocorreria em 2025."
+        },
+        correctAnswer: "A",
+        category: "Prescrição",
+        explanation: {
+            article: "Art. 261",
+            transcription: "Extingue-se a punibilidade... I - Da falta sujeita à pena de... suspensão... em 2 anos;",
+            justification: "O prazo é de 2 anos a contar da data do fato (01/01/2020). Em 01/01/2022 prescreveu. A instauração em 2023 foi tardia.",
+            incorrectJustifications: {
+                B: "Incorreta. Suspensão prescreve em 2 anos.",
+                C: "Incorreta. Já estava prescrita antes da interrupção.",
+                D: "Incorreta. Prazo é 2 anos.",
+                E: "Incorreta. A prescrição corre sim.",
+                F: "Incorreta. Prazo é 2 anos."
+            },
+            page: "23 (Revisão Ricardo)"
+        }
+    },
+    {
+        questionNumber: 58,
+        question: "Sérgio, funcionário público, foi absolvido em processo criminal por negativa de autoria (ficou provado que ele não foi o autor do fato). Essa absolvição criminal:",
+        options: {
+            A: "Não interfere na esfera administrativa, devido à independência das instâncias.",
+            B: "Obriga a administração a reintegrar o servidor se ele foi demitido pelo mesmo fato.",
+            C: "Serve apenas como atenuante na pena administrativa.",
+            D: "Só surte efeito se a absolvição for por falta de provas.",
+            E: "Depende de homologação pelo Governador para ter efeito administrativo.",
+            F: "Impede a aplicação de multa, mas permite a demissão."
+        },
+        correctAnswer: "B",
+        category: "Responsabilidade",
+        explanation: {
+            article: "Art. 250, § 2º",
+            transcription: "§ 2º Será reintegrado ao serviço público... o servidor absolvido pela Justiça, mediante simples comprovação do trânsito em julgado de decisão que negue a existência de sua autoria ou do fato...",
+            justification: "A negativa de autoria ou inexistência do fato no crime vincula a administração, obrigando a reintegração.",
+            incorrectJustifications: {
+                A: "Incorreta. A independência não é absoluta; cede diante da negativa de autoria/fato.",
+                C: "Incorreta. Anula a punição.",
+                D: "Incorreta. Falta de provas NÃO vincula.",
+                E: "Incorreta. Efeito automático da comprovação judicial.",
+                F: "Incorreta. Impede qualquer punição pelo mesmo fato."
+            },
+            page: "28 (Materia 1)"
+        }
+    },
+    {
+        questionNumber: 59,
+        question: "Se o servidor Caio for absolvido criminalmente por falta de provas (insuficiência probatória), essa decisão:",
+        options: {
+            A: "Vincula a administração, impedindo a punição administrativa.",
+            B: "Não obriga a reintegração do servidor demitido administrativamente.",
+            C: "Anula automaticamente o processo administrativo.",
+            D: "Garante a revisão do processo administrativo com efeito suspensivo.",
+            E: "Transforma a demissão em suspensão.",
+            F: "Garante o pagamento de salários atrasados."
+        },
+        correctAnswer: "B",
+        category: "Responsabilidade",
+        explanation: {
+            article: "Art. 250 (Interpretação)",
+            transcription: "Interpretação a contrario sensu do § 2º.",
+            justification: "A absolvição por falta de provas não nega o fato nem a autoria, logo, subsiste a independência das instâncias. A administração pode punir se houver prova residual administrativa.",
+            incorrectJustifications: {
+                A: "Incorreta. Falta de provas não vincula.",
+                C: "Incorreta. Processo adm. permanece válido.",
+                D: "Incorreta. Revisão exige fatos novos ou vícios, não apenas absolvição por falta de provas.",
+                E: "Incorreta. A pena adm. mantém-se.",
+                F: "Incorreta. Sem reintegração, sem salários."
+            },
+            page: "28 (Materia 1)"
+        }
+    },
+    {
+        questionNumber: 60,
+        question: "Considerando a redação sobre Inassiduidade, se o servidor comparecer e pedir exoneração antes da data designada para o interrogatório do processo instaurado exclusivamente para apurar inassiduidade (Art. 310):",
+        options: {
+            A: "O processo prossegue até a decisão final.",
+            B: "O processo é suspenso por 1 ano.",
+            C: "O processo será extinto.",
+            D: "O pedido de exoneração é indeferido até o fim do processo.",
+            E: "O servidor é demitido sumariamente.",
+            F: "O servidor é declarado em disponibilidade."
+        },
+        correctAnswer: "C",
+        category: "Inassiduidade",
+        explanation: {
+            article: "Art. 310",
+            transcription: "Extingue-se o processo instaurado exclusivamente para apurar inassiduidade se o indiciado pedir exoneração até a data designada para o interrogatório, ou por ocasião deste.",
+            justification: "Benefício legal específico para inassiduidade: pedir para sair extingue o processo punitivo.",
+            incorrectJustifications: {
+                A: "Incorreta. O processo é extinto.",
+                B: "Incorreta. Extinção, não suspensão.",
+                D: "Incorreta. O pedido deve ser aceito e extingue o processo.",
+                E: "Incorreta. Ele é exonerado (a pedido), não demitido.",
+                F: "Incorreta. Exoneração, não disponibilidade."
+            },
+            page: "35 (Revisão Ricardo)"
+        }
+    },
+    {
+        questionNumber: 61,
+        question: "Mévio, servidor público efetivo, foi eleito para o cargo de Prefeito Municipal. Conforme o regime do Estatuto (Art. 73), ao assumir o mandato, Mévio:",
+        options: {
+            A: "Deve afastar-se do cargo, sendo-lhe facultado optar pela sua remuneração.",
+            B: "Pode acumular os cargos se houver compatibilidade de horários.",
+            C: "Perde o vínculo com o cargo público estadual automaticamente.",
+            D: "Deve pedir licença sem vencimentos.",
+            E: "Recebe apenas o subsídio de Prefeito, sem opção de escolha.",
+            F: "Permanece no cargo público, exercendo o mandato nas horas vagas."
+        },
+        correctAnswer: "A",
+        category: "Afastamentos",
+        explanation: {
+            article: "Art. 73",
+            transcription: "O exercício do mandato de Prefeito... determinará o afastamento do funcionário, com a faculdade de opção entre os subsídios do mandato e os vencimentos...",
+            justification: "O afastamento é obrigatório (Prefeito é Executivo, dedicação integral), mas ele pode escolher qual salário receber.",
+            incorrectJustifications: {
+                B: "Incorreta. Prefeito não acumula (CF/88 e Estatuto).",
+                C: "Incorreta. O vínculo é mantido (afastamento), não perdido.",
+                D: "Incorreta. É afastamento para mandato, não licença comum, e tem opção de remuneração.",
+                E: "Incorreta. Tem opção de escolha.",
+                F: "Incorreta. Afastamento obrigatório."
+            },
+            page: "22 (Materia 1)"
+        }
+    },
+    {
+        questionNumber: 62,
+        question: "Caio, funcionário público, pretende gozar de licença para tratar de interesses particulares. Tal licença, conforme a lógica do Art. 78 (interpretação por exclusão), tem como característica:",
+        options: {
+            A: "Ser remunerada integralmente.",
+            B: "Não ser considerada como de efetivo exercício.",
+            C: "Ser direito subjetivo do servidor, não podendo ser negada.",
+            D: "Ter duração máxima de 5 anos.",
+            E: "Contar como tempo de efetivo exercício para todos os fins.",
+            F: "Ser concedida apenas em casos de doença em pessoa da família."
+        },
+        correctAnswer: "B",
+        category: "Efetivo Exercício",
+        explanation: {
+            article: "Art. 78",
+            transcription: "Art. 78 Serão considerados de efetivo exercício... [rol taxativo].",
+            justification: "O Art. 78 lista o que É efetivo exercício. Licença interesse particular NÃO está na lista, logo, o tempo não conta e o servidor não recebe (prejuízo de vencimentos).",
+            incorrectJustifications: {
+                A: "Incorreta. É sem remuneração.",
+                C: "Incorreta. É discricionária (interesse da administração).",
+                D: "Incorreta. Prazo é 2 anos (geralmente).",
+                E: "Incorreta. Não conta como efetivo exercício.",
+                F: "Incorreta. Interesses particulares é genérico, não só doença."
+            },
+            page: "12 (Revisão Ricardo - Tópico Contagem)"
+        }
+    },
+    {
+        questionNumber: 63,
+        question: "A licença-prêmio, prevista no Estatuto (Art. 78, IX), concede ao servidor um período de descanso remunerado após determinado tempo de exercício. Qual o tempo de exercício necessário para adquirir este direito (conforme legislação estadual consolidada)?",
+        options: {
+            A: "3 anos.",
+            B: "5 anos.",
+            C: "10 anos.",
+            D: "2 anos.",
+            E: "20 anos.",
+            F: "1 ano."
+        },
+        correctAnswer: "B",
+        category: "Licenças",
+        explanation: {
+            article: "Art. 78, IX",
+            transcription: "IX - licença-prêmio;",
+            justification: "Embora o estatuto cite apenas a licença, a regra do funcionalismo paulista é o quinquênio (5 anos) de efetivo exercício para 90 dias de licença.",
+            incorrectJustifications: {
+                A: "Incorreta. Prazo de estágio probatório.",
+                C: "Incorreta.",
+                D: "Incorreta.",
+                E: "Incorreta. Prazo da sexta-parte.",
+                F: "Incorreta."
+            },
+            page: "13 (Revisão Ricardo)"
+        }
+    },
+    {
+        questionNumber: 64,
+        question: "No que se refere à responsabilidade do funcionário, o Art. 248 estabelece que, nos casos não abrangidos pelo Art. 247 (alcance, desfalque, etc.), a indenização de prejuízos causados à Fazenda Estadual poderá ser descontada dos vencimentos, não excedendo o desconto a:",
+        options: {
+            A: "50% do valor dos vencimentos.",
+            B: "30% do valor dos vencimentos.",
+            C: "A 10ª parte (10%) do valor dos vencimentos.",
+            D: "20% do valor dos vencimentos.",
+            E: "O valor total do prejuízo de uma só vez.",
+            F: "5% do valor dos vencimentos."
+        },
+        correctAnswer: "C",
+        category: "Responsabilidade",
+        explanation: {
+            article: "Art. 248",
+            transcription: "Art. 248 ... a importância da indenização poderá ser descontada do vencimento ou remuneração não excedendo o desconto à 10ª (décima) parte do valor destes.",
+            justification: "A lei protege o caráter alimentar do salário, limitando o desconto mensal a 10% nos casos de prejuízo culposo (não doloso como alcance/desfalque).",
+            incorrectJustifications: {
+                A: "Incorreta. Excede o limite legal.",
+                B: "Incorreta. Excede o limite legal.",
+                D: "Incorreta. Excede o limite legal.",
+                E: "Incorreta. Uma só vez é para alcance/desfalque (Art. 247).",
+                F: "Incorreta. A lei fixa o teto em 10%."
+            },
+            page: "19 (Revisão Ricardo)"
+        }
+    },
+    {
+        questionNumber: 65,
+        question: "O Art. 262 prevê que o funcionário que, sem justa causa, deixar de atender a exigência para cujo cumprimento seja marcado prazo certo, terá:",
+        options: {
+            A: "Suspenso o pagamento de seu vencimento ou remuneração até que satisfaça a exigência.",
+            B: "Aplicada pena de repreensão.",
+            C: "Decretada sua prisão administrativa.",
+            D: "Instaurado processo de abandono de cargo.",
+            E: "Convertida a obrigação em multa pecuniária.",
+            F: "Anotada a desobediência em sua ficha funcional sem prejuízo financeiro."
+        },
+        correctAnswer: "A",
+        category: "Penalidades",
+        explanation: {
+            article: "Art. 262",
+            transcription: "O funcionário que... deixar de atender a qualquer exigência... terá suspenso o pagamento de seu vencimento ou remuneração até que satisfaça essa exigência.",
+            justification: "A medida coercitiva específica para descumprimento de prazo processual/administrativo é a suspensão do salário (bolso) até o cumprimento.",
+            incorrectJustifications: {
+                B: "Incorreta. Repreensão é pena disciplinar, aqui é medida coercitiva.",
+                C: "Incorreta. Inexistente.",
+                D: "Incorreta. Não configura abandono (inassiduidade) por si só.",
+                E: "Incorreta. A lei prevê suspensão do pagamento.",
+                F: "Incorreta. Há prejuízo financeiro (suspensão do pagamento)."
+            },
+            page: "25 (Revisão Ricardo)"
+        }
+    },
+          {
+        questionNumber: 66,
+        question: "As decisões proferidas em processo administrativo disciplinar devem ser publicadas no Diário Oficial. Segundo o Art. 299, o prazo para essa publicação é de:",
+        options: {
+            A: "15 dias.",
+            B: "30 dias.",
+            C: "5 dias.",
+            D: "8 dias.",
+            E: "10 dias.",
+            F: "24 horas."
+        },
+        correctAnswer: "D",
+        category: "Processo Administrativo",
+        explanation: {
+            article: "Art. 299",
+            transcription: "As decisões serão sempre publicadas no Diário Oficial do Estado, dentro do prazo de 8 dias, bem como averbadas no registro funcional do servidor.",
+            justification: "O artigo 299 fixa taxativamente o prazo de 8 dias para a publicação das decisões no DOE.",
+            incorrectJustifications: {
+                A: "Incorreta. O prazo legal é de 8 dias.",
+                B: "Incorreta. Prazo muito extenso, não previsto neste artigo.",
+                C: "Incorreta. Prazo inferior ao estipulado.",
+                E: "Incorreta. Prazo de 10 dias refere-se geralmente ao relatório ou reconsideração.",
+                F: "Incorreta. Prazo exíguo não previsto na lei."
+            },
+            page: "33 (Materia 1)"
+        }
+    },
+    {
+        questionNumber: 67,
+        question: "No processo de revisão (Art. 320), recebido o pedido, o presidente providenciará o apensamento dos autos originais e notificará o requerente para oferecer rol de testemunhas ou requerer outras provas no prazo de:",
+        options: {
+            A: "5 dias.",
+            B: "8 dias.",
+            C: "3 dias.",
+            D: "10 dias.",
+            E: "15 dias.",
+            F: "20 dias."
+        },
+        correctAnswer: "B",
+        category: "Revisão",
+        explanation: {
+            article: "Art. 320",
+            transcription: "Recebido o pedido, o presidente... notificará o requerente para, no prazo de 8 dias, oferecer rol de testemunhas, ou requerer outras provas...",
+            justification: "O prazo específico para a fase probatória inicial da revisão é de 8 dias.",
+            incorrectJustifications: {
+                A: "Incorreta. Prazo incorreto.",
+                C: "Incorreta. 3 dias é o prazo para provas no processo disciplinar comum (Art. 283).",
+                D: "Incorreta. Prazo incorreto.",
+                E: "Incorreta. Prazo incorreto.",
+                F: "Incorreta. Prazo incorreto."
+            },
+            page: "38 (Materia 1)"
+        }
+    },
+    {
+        questionNumber: 68,
+        question: "O Art. 322 consagra um dia específico ao \"Funcionário Público Estadual\". Esse dia é:",
+        options: {
+            A: "15 de Novembro.",
+            B: "28 de Outubro.",
+            C: "1º de Maio.",
+            D: "12 de Outubro.",
+            E: "7 de Setembro.",
+            F: "25 de Janeiro."
+        },
+        correctAnswer: "B",
+        category: "Disposições Finais",
+        explanation: {
+            article: "Art. 322",
+            transcription: "O dia 28 de outubro será consagrado ao \"Funcionário Público Estadual\".",
+            justification: "A lei define expressamente a data de 28 de outubro para a comemoração.",
+            incorrectJustifications: {
+                A: "Incorreta. Proclamação da República.",
+                C: "Incorreta. Dia do Trabalhador.",
+                D: "Incorreta. Dia de Nossa Senhora Aparecida.",
+                E: "Incorreta. Independência do Brasil.",
+                F: "Incorreta. Aniversário de São Paulo."
+            },
+            page: "38 (Materia 1)"
+        }
+    },
+    {
+        questionNumber: 69,
+        question: "A contagem de prazos no Estatuto (Art. 323) segue a regra de dias:",
+        options: {
+            A: "Úteis, excluindo-se o sábado.",
+            B: "Úteis.",
+            C: "Corridos, suspendendo-se nas férias forenses.",
+            D: "Apenas os dias de expediente forense.",
+            E: "Corridos.",
+            F: "Úteis, prorrogando-se se o vencimento cair em feriado."
+        },
+        correctAnswer: "E",
+        category: "Prazos",
+        explanation: {
+            article: "Art. 323",
+            transcription: "Os prazos previstos neste Estatuto serão todos contados por dias corridos.",
+            justification: "A regra geral do estatuto é a contagem contínua (dias corridos), diferentemente de códigos processuais recentes que usam dias úteis.",
+            incorrectJustifications: {
+                A: "Incorreta. A contagem é por dias corridos.",
+                B: "Incorreta. Não são dias úteis.",
+                C: "Incorreta. Não há suspensão por férias forenses na esfera administrativa estatutária regra geral.",
+                D: "Incorreta. Dias corridos incluem finais de semana e feriados.",
+                F: "Incorreta. A contagem é corrida (embora o vencimento prorrogue)."
+            },
+            page: "38 (Materia 1)"
+        }
+    },
+    {
+        questionNumber: 70,
+        question: "Se o dia do vencimento de um prazo processual administrativo cair em um domingo, o prazo (Art. 323, parágrafo único):",
+        options: {
+            A: "Antecipa-se para a sexta-feira.",
+            B: "Fica suspenso até determinação da autoridade.",
+            C: "É anulado e reiniciado.",
+            D: "Considera-se vencido no próprio domingo.",
+            E: "Prorroga-se por mais 3 dias.",
+            F: "Prorroga-se para o primeiro dia útil seguinte."
+        },
+        correctAnswer: "F",
+        category: "Prazos",
+        explanation: {
+            article: "Art. 323, Parágrafo único",
+            transcription: "Não se computará no prazo o dia inicial, prorrogando-se o vencimento, que incidir em sábado, domingo, feriado ou facultativo, para o primeiro dia útil seguinte.",
+            justification: "A lei garante a prorrogação do vencimento para o dia útil subsequente quando cair em dia não útil.",
+            incorrectJustifications: {
+                A: "Incorreta. Não há antecipação, mas prorrogação.",
+                B: "Incorreta. A prorrogação é automática.",
+                C: "Incorreta. O prazo é válido, apenas o vencimento muda.",
+                D: "Incorreta. O vencimento é prorrogado.",
+                E: "Incorreta. Prorroga-se para o primeiro dia útil, não necessariamente 3 dias."
+            },
+            page: "38 (Materia 1)"
+        }
+    },
+    {
+        questionNumber: 71,
+        question: "A autoridade competente para aplicar a pena de Suspensão limitada a 30 dias é (Art. 260):",
+        options: {
+            A: "O Diretor de Departamento ou Divisão.",
+            B: "O Chefe de Gabinete.",
+            C: "O Coordenador.",
+            D: "O Governador.",
+            E: "O Secretário de Estado.",
+            F: "O Superior Imediato."
+        },
+        correctAnswer: "A",
+        category: "Competência",
+        explanation: {
+            article: "Art. 260, V",
+            transcription: "V - Os Diretores de Departamento e Divisão, até a de suspensão limitada a 30 dias.",
+            justification: "Os Diretores têm competência limitada a 30 dias. Chefes de Gabinete (sem limite específico no inciso, mas subentendendo-se até o teto da suspensão ou delegação) e Coordenadores (60 dias) têm limites maiores.",
+            incorrectJustifications: {
+                B: "Incorreta. Chefe de Gabinete aplica suspensão (até 90 dias).",
+                C: "Incorreta. Coordenador aplica até 60 dias.",
+                D: "Incorreta. Governador aplica todas.",
+                E: "Incorreta. Secretário aplica todas.",
+                F: "Incorreta. Superior imediato geralmente aplica repreensão ou representa."
+            },
+            page: "27 (Materia 1)"
+        }
+    },
+    {
+        questionNumber: 72,
+        question: "Quem tem competência para aplicar a pena de Suspensão limitada a 60 dias (Art. 260)?",
+        options: {
+            A: "O Procurador do Estado.",
+            B: "O Diretor de Departamento.",
+            C: "O Chefe de Seção.",
+            D: "A Comissão de Sindicância.",
+            E: "O Coordenador.",
+            F: "O Diretor de Serviço."
+        },
+        correctAnswer: "E",
+        category: "Competência",
+        explanation: {
+            article: "Art. 260, IV",
+            transcription: "IV - Os Coordenadores, até a de suspensão limitada a 60 dias;",
+            justification: "A lei atribui especificamente aos Coordenadores o limite de 60 dias.",
+            incorrectJustifications: {
+                A: "Incorreta. Procurador Geral tem competência plena.",
+                B: "Incorreta. Diretor limita-se a 30 dias.",
+                C: "Incorreta. Chefe de Seção não consta no rol do art. 260.",
+                D: "Incorreta. Comissão apenas propõe, não aplica.",
+                F: "Incorreta. Não consta no rol com essa competência."
+            },
+            page: "27 (Materia 1)"
+        }
+    },
+    {
+        questionNumber: 73,
+        question: "A pena de Multa, decorrente da conversão da suspensão, pode ser aplicada por (Art. 254, §2º c/c Art. 260):",
+        options: {
+            A: "Apenas pelo Governador.",
+            B: "Somente pelo Secretário de Estado.",
+            C: "Pela mesma autoridade competente para aplicar a suspensão convertida.",
+            D: "Pelo Juiz Corregedor.",
+            E: "Apenas em processo judicial.",
+            F: "Por qualquer superior hierárquico."
+        },
+        correctAnswer: "C",
+        category: "Competência",
+        explanation: {
+            article: "Art. 254, § 2º",
+            transcription: "A autoridade que aplicar a pena de suspensão poderá converter essa penalidade em multa...",
+            justification: "A competência para converter é acessória à competência para aplicar a suspensão. Quem pode suspender, pode converter em multa (respeitados os limites de dias de cada autoridade).",
+            incorrectJustifications: {
+                A: "Incorreta. Outras autoridades também podem.",
+                B: "Incorreta. Outras autoridades também podem.",
+                D: "Incorreta. Não é função do Juiz Corregedor no âmbito administrativo do Executivo (regra geral do estatuto).",
+                E: "Incorreta. É penalidade administrativa.",
+                F: "Incorreta. Deve constar no rol do Art. 260."
+            },
+            page: "17 (Materia 1)"
+        }
+    },
+    {
+        questionNumber: 74,
+        question: "Havendo mais de um infrator e diversidade de sanções, a competência para aplicação das penalidades será (Art. 260, Parágrafo único):",
+        options: {
+            A: "Da autoridade de menor hierarquia.",
+            B: "De cada autoridade em relação ao seu subordinado.",
+            C: "Do Governador, em todos os casos.",
+            D: "Do Chefe de Gabinete, para unificar as decisões.",
+            E: "Da autoridade responsável pela imposição da penalidade mais grave.",
+            F: "Da Comissão Processante, que decidirá em última instância."
+        },
+        correctAnswer: "E",
+        category: "Competência",
+        explanation: {
+            article: "Art. 260, Parágrafo único",
+            transcription: "Havendo mais de um infrator e diversidade de sanções, a competência será da autoridade responsável pela imposição da penalidade mais grave.",
+            justification: "A regra de atração de competência visa unificar o julgamento na autoridade de nível superior capaz de aplicar a pena mais grave envolvida.",
+            incorrectJustifications: {
+                A: "Incorreta. É a de maior hierarquia (pena mais grave).",
+                B: "Incorreta. A competência se unifica.",
+                C: "Incorreta. Não necessariamente o Governador, mas a autoridade competente para a pena mais grave (ex: Secretário).",
+                D: "Incorreta. A lei define pelo critério da pena mais grave.",
+                F: "Incorreta. Comissão não aplica pena, apenas opina."
+            },
+            page: "27 (Materia 1)"
+        }
+    },
+    {
+        questionNumber: 75,
+        question: "O funcionário que se recusar a depor como testemunha, sem justa causa (Art. 285, § 2º):",
+        options: {
+            A: "Comete crime de desobediência.",
+            B: "Será conduzido coercitivamente pela polícia.",
+            C: "Terá suspenso o pagamento de seu vencimento ou remuneração até que satisfaça a exigência.",
+            D: "Será demitido por insubordinação.",
+            E: "Pagará multa de 10% do vencimento.",
+            F: "Será advertido verbalmente."
+        },
+        correctAnswer: "C",
+        category: "Testemunhas",
+        explanation: {
+            article: "Art. 285, § 2º",
+            transcription: "Ao servidor que se recusar a depor... será pela autoridade competente adotada a providência a que se refere o artigo 262 (suspensão do pagamento)...",
+            justification: "A lei prevê medida coercitiva pecuniária (suspensão de salário) para compelir o servidor a depor.",
+            incorrectJustifications: {
+                A: "Incorreta. A consequência administrativa imediata é a suspensão do salário.",
+                B: "Incorreta. Não há previsão de condução coercitiva policial no estatuto para testemunhas administrativas.",
+                D: "Incorreta. A pena não é demissão direta.",
+                E: "Incorreta. A pena é suspensão do pagamento, não multa de 10%.",
+                F: "Incorreta. A medida é mais gravosa (suspensão de vencimentos)."
+            },
+            page: "15 (Materia 1 - Parte 2)"
+        }
+    },
+    {
+        questionNumber: 76,
+        question: "As testemunhas arroladas pelo acusado no processo administrativo (Art. 287):",
+        options: {
+            A: "Devem ser intimadas obrigatoriamente pela administração.",
+            B: "Só podem ser ouvidas se forem funcionários públicos.",
+            C: "Devem ser trazidas por oficial de justiça.",
+            D: "Comparecerão à audiência independentemente de notificação.",
+            E: "Devem apresentar depoimento por escrito.",
+            F: "Só podem depor se arroladas na portaria inicial."
+        },
+        correctAnswer: "D",
+        category: "Testemunhas",
+        explanation: {
+            article: "Art. 287",
+            transcription: "As testemunhas arroladas pelo acusado comparecerão à audiência designada independente de notificação.",
+            justification: "A regra é que a defesa é responsável por levar suas testemunhas, salvo se requerer notificação por relevância e não comparecimento espontâneo.",
+            incorrectJustifications: {
+                A: "Incorreta. A regra é independente de notificação.",
+                B: "Incorreta. Podem ser particulares.",
+                C: "Incorreta. Não há oficial de justiça no processo administrativo estatutário da mesma forma que no judicial.",
+                E: "Incorreta. Depoimento é oral.",
+                F: "Incorreta. Podem ser arroladas na defesa prévia."
+            },
+            page: "16 (Materia 1 - Parte 2)"
+        }
+    },
+    {
+        questionNumber: 77,
+        question: "Se a testemunha de defesa não for localizada, a defesa poderá (Art. 287, § 2º):",
+        options: {
+            A: "Substituí-la, levando outra na mesma data, independentemente de notificação.",
+            B: "Pedir o adiamento da audiência por 30 dias.",
+            C: "Exigir a condução coercitiva.",
+            D: "Solicitar a nulidade do processo.",
+            E: "Requerer a intimação por edital da testemunha.",
+            F: "Dispensar a testemunha e pedir absolvição por falta de provas."
+        },
+        correctAnswer: "A",
+        category: "Testemunhas",
+        explanation: {
+            article: "Art. 287, § 2º",
+            transcription: "Se a testemunha não for localizada, a defesa poderá substituí-la, se quiser, levando na mesma data designada para a audiência outra testemunha, independente de notificação.",
+            justification: "A lei faculta a substituição imediata (independente de notificação) para não atrasar o feito.",
+            incorrectJustifications: {
+                B: "Incorreta. Não gera adiamento automático.",
+                C: "Incorreta. Não cabe condução coercitiva de testemunha não localizada.",
+                D: "Incorreta. Não gera nulidade se foi dada oportunidade de substituição.",
+                E: "Incorreta. Não há citação por edital de testemunha.",
+                F: "Incorreta. A substituição é o direito previsto."
+            },
+            page: "16 (Materia 1 - Parte 2)"
+        }
+    },
+    {
+        questionNumber: 78,
+        question: "No processo administrativo, a prova de antecedentes do acusado será feita (Art. 283, § 2º):",
+        options: {
+            A: "Por depoimento de testemunhas de caráter.",
+            B: "Por interrogatório do acusado.",
+            C: "Por consulta ao sistema da polícia civil.",
+            D: "Exclusivamente por documentos, até as alegações finais.",
+            E: "Por declaração do próprio acusado na defesa prévia.",
+            F: "Por certidão do distribuidor criminal apenas."
+        },
+        correctAnswer: "D",
+        category: "Provas",
+        explanation: {
+            article: "Art. 283, § 2º",
+            transcription: "A prova de antecedentes do acusado será feita exclusivamente por documentos, até as alegações finais.",
+            justification: "A lei limita a prova de antecedentes à forma documental e estabelece prazo preclusivo (alegações finais).",
+            incorrectJustifications: {
+                A: "Incorreta. Testemunhas de caráter não substituem a prova documental de antecedentes.",
+                B: "Incorreta. Deve ser documental.",
+                C: "Incorreta. A forma é documento juntado aos autos.",
+                E: "Incorreta. Declaração não é prova documental oficial.",
+                F: "Incorreta. 'Exclusivamente por documentos' é mais amplo que apenas certidão criminal (inclui ficha funcional)."
+            },
+            page: "13 (Materia 1 - Parte 2)"
+        }
+    },
+    {
+        questionNumber: 79,
+        question: "O relatório da comissão processante (Art. 293) deverá ser apresentado no prazo de 10 dias contados da apresentação das alegações finais. Este relatório deve:",
+        options: {
+            A: "Decidir o mérito da causa e aplicar a pena.",
+            B: "Apenas resumir os fatos sem emitir opinião.",
+            C: "Ser publicado no Diário Oficial antes do julgamento.",
+            D: "Descrever as irregularidades, provas e razões de defesa, propondo a absolvição ou punição.",
+            E: "Ser sigiloso e enviado apenas ao Governador.",
+            F: "Vincular a autoridade julgadora, que não pode decidir de forma diferente."
+        },
+        correctAnswer: "D",
+        category: "Relatório",
+        explanation: {
+            article: "Art. 293, § 1º",
+            transcription: "O relatório deverá descrever... as irregularidades imputadas, as provas colhidas e as razões de defesa, propondo a absolvição ou punição...",
+            justification: "A função do relatório é analisar as provas e *propor* (não decidir) o desfecho.",
+            incorrectJustifications: {
+                A: "Incorreta. A comissão propõe, quem decide é a autoridade competente.",
+                B: "Incorreta. Deve propor absolvição ou punição.",
+                C: "Incorreta. Publica-se a decisão, não o relatório preliminar.",
+                E: "Incorreta. Vai para a autoridade instauradora.",
+                F: "Incorreta. A autoridade não fica vinculada (embora deva justificar se divergir)."
+            },
+            page: "23 (Materia 1 - Parte 2)"
+        }
+    },
+    {
+        questionNumber: 80,
+        question: "Recebido o processo relatado, a autoridade julgadora pode determinar a realização de diligência (Art. 295). O prazo para cumprimento da diligência é de (Art. 296):",
+        options: {
+            A: "10 dias.",
+            B: "20 dias.",
+            C: "30 dias.",
+            D: "15 dias.",
+            E: "5 dias.",
+            F: "60 dias."
+        },
+        correctAnswer: "D",
+        category: "Julgamento",
+        explanation: {
+            article: "Art. 296",
+            transcription: "Determinada a diligência, a autoridade encarregada do processo administrativo terá prazo de 15 dias para seu cumprimento...",
+            justification: "O prazo legal para cumprir a diligência complementar é de 15 dias.",
+            incorrectJustifications: {
+                A: "Incorreta. Prazo incorreto.",
+                B: "Incorreta. 20 dias é o prazo para julgar.",
+                C: "Incorreta. Prazo incorreto.",
+                E: "Incorreta. 5 dias é para a defesa se manifestar após a diligência.",
+                F: "Incorreta. Prazo incorreto."
+            },
+            page: "23 (Materia 1 - Parte 2)"
+        }
+    },
+    {
+        questionNumber: 81,
+        question: "As \"Práticas Autocompositivas\" (Art. 267-B) são orientadas por princípios como voluntariedade e confidencialidade. As sessões serão conduzidas por:",
+        options: {
+            A: "Juiz de Direito.",
+            B: "Facilitador de justiça restaurativa ou mediador devidamente capacitado.",
+            C: "Promotor de Justiça.",
+            D: "Chefe de Gabinete.",
+            E: "Presidente da Comissão Processante.",
+            F: "Advogado do Sindicato."
+        },
+        correctAnswer: "B",
+        category: "Práticas Autocompositivas",
+        explanation: {
+            article: "Art. 267-B, I",
+            transcription: "As sessões serão conduzidas por facilitador de justiça restaurativa ou mediador devidamente capacitado...",
+            justification: "A lei exige um profissional específico (facilitador/mediador) para garantir a técnica adequada de autocomposição.",
+            incorrectJustifications: {
+                A: "Incorreta. Não é função judicial.",
+                C: "Incorreta. Não é função do MP.",
+                D: "Incorreta. Chefe de Gabinete decide/homologa, não conduz a sessão.",
+                E: "Incorreta. A comissão apura infrações, o facilitador conduz o acordo.",
+                F: "Incorreta. Advogado acompanha, não conduz."
+            },
+            page: "5 (Materia 1 - Parte 2)"
+        }
+    },
+    {
+        questionNumber: 82,
+        question: "Para aplicação das práticas autocompositivas, é necessário que as partes (Art. 267-B, § 2º):",
+        options: {
+            A: "Confessem a culpa formalmente no processo.",
+            B: "Paguem uma multa antecipada.",
+            C: "Reconheçam os fatos essenciais, sem que isso implique admissão de culpa em eventual processo disciplinar.",
+            D: "Renunciem ao cargo público.",
+            E: "Tenham sido absolvidas criminalmente.",
+            F: "Sejam primárias e tenham bons antecedentes."
+        },
+        correctAnswer: "C",
+        category: "Práticas Autocompositivas",
+        explanation: {
+            article: "Art. 267-B, § 2º",
+            transcription: "Para aplicação das práticas autocompositivas, é necessário que as partes reconheçam os fatos essenciais, sem que isso implique admissão de culpa em eventual sindicância ou processo administrativo.",
+            justification: "O reconhecimento dos fatos é pré-requisito para o acordo, mas a lei protege o servidor de usar isso como confissão de culpa no processo disciplinar caso o acordo não prospere.",
+            incorrectJustifications: {
+                A: "Incorreta. A lei diz expressamente 'sem que isso implique admissão de culpa'.",
+                B: "Incorreta. Não há exigência de multa antecipada.",
+                D: "Incorreta. O objetivo é manter o vínculo com ajuste de conduta.",
+                E: "Incorreta. Independe da esfera criminal.",
+                F: "Incorreta. Não é requisito explícito neste artigo (embora antecedentes possam influenciar a proposta)."
+            },
+            page: "6 (Materia 1 - Parte 2)"
+        }
+    },
+    {
+        questionNumber: 83,
+        question: "O cumprimento do acordo celebrado na sessão autocompositiva extingue a punibilidade nos casos em que (Art. 267-D, § 1º):",
+        options: {
+            A: "A pena cabível for de demissão.",
+            B: "Haja prejuízo ao erário não reparado.",
+            C: "O servidor for reincidente em falta grave.",
+            D: "A conduta não gerou prejuízo ao erário (ou foi reparado) e forem cabíveis penas de repreensão, suspensão ou multa.",
+            E: "O acordo for homologado pelo Governador.",
+            F: "A infração for crime contra a administração pública."
+        },
+        correctAnswer: "D",
+        category: "Práticas Autocompositivas",
+        explanation: {
+            article: "Art. 267-D, § 1º",
+            transcription: "O cumprimento do acordo... extingue a punibilidade nos casos em que, cumulativamente: 1. a conduta... não gerou prejuízo ao Erário ou este foi integralmente reparado; 2. forem cabíveis, em tese, as penas de repreensão, suspensão e multa.",
+            justification: "A extinção da punibilidade é restrita a infrações menos graves (não demissíveis) e sem dano ao erário (ou com dano reparado).",
+            incorrectJustifications: {
+                A: "Incorreta. Demissão impede a extinção via acordo (pode apenas mitigar).",
+                B: "Incorreta. Prejuízo deve ser reparado.",
+                C: "Incorreta. Reincidência em falta grave impede os requisitos de penas leves.",
+                E: "Incorreta. A homologação não depende do Governador.",
+                F: "Incorreta. Crimes têm rito próprio e gravidade incompatível com extinção simples via acordo disciplinar."
+            },
+            page: "7 (Materia 1 - Parte 2)"
+        }
+    },
+    {
+        questionNumber: 84,
+        question: "O Termo de Ajustamento de Conduta (TAC) (Art. 267-E) pode ser proposto quando:",
+        options: {
+            A: "A infração for passível de demissão.",
+            B: "Houver dolo ou má-fé do servidor.",
+            C: "Não houver prejuízo ao erário.",
+            D: "O servidor já tiver celebrado outro TAC há menos de 2 anos.",
+            E: "A infração for inassiduidade habitual.",
+            F: "A infração disciplinar for de menor potencial ofensivo (punível com repreensão, suspensão ou multa) e não houver dolo."
+        },
+        correctAnswer: "F",
+        category: "TAC",
+        explanation: {
+            article: "Art. 267-E, Parágrafo único e Art. 267-F",
+            transcription: "O Termo... poderá ser adotado nos casos de extravio ou dano a bem público que não tenham decorrido de conduta dolosa...",
+            justification: "O TAC aplica-se a infrações sem dolo e de menor gravidade (requisitos do art. 267-F), visando a correção sem punição disciplinar formal.",
+            incorrectJustifications: {
+                A: "Incorreta. Demissão exclui TAC.",
+                B: "Incorreta. Dolo impede TAC.",
+                C: "Incorreta. Pode haver prejuízo, desde que reparado.",
+                D: "Incorreta. Reincidência em TAC em curto prazo veda novo TAC.",
+                E: "Incorreta. Inassiduidade é demissão, não cabe TAC."
+            },
+            page: "8 (Materia 1 - Parte 2)"
+        }
+    },
+    {
+        questionNumber: 85,
+        question: "O prazo de cumprimento das obrigações assumidas no TAC não poderá ser (Art. 267-I, Parágrafo único):",
+        options: {
+            A: "Inferior a 6 meses nem superior a 1 ano.",
+            B: "Superior a 5 anos.",
+            C: "Inferior a 1 ano nem superior a 2 anos.",
+            D: "Inferior a 30 dias.",
+            E: "Superior a 6 meses.",
+            F: "Indeterminado."
+        },
+        correctAnswer: "C",
+        category: "TAC",
+        explanation: {
+            article: "Art. 267-I, Parágrafo único",
+            transcription: "O prazo de cumprimento do Termo de Ajustamento de Conduta não poderá ser inferior a 1 (um), nem superior a 2 (dois) anos.",
+            justification: "A lei estabelece balizas temporais claras: mínimo de 1 ano e máximo de 2 anos para o TAC.",
+            incorrectJustifications: {
+                A: "Incorreta. Mínimo é 1 ano.",
+                B: "Incorreta. Máximo é 2 anos.",
+                D: "Incorreta. Mínimo é 1 ano.",
+                E: "Incorreta. Mínimo é 1 ano.",
+                F: "Incorreta. Deve ser determinado entre 1 e 2 anos."
+            },
+            page: "10 (Materia 1 - Parte 2)"
+        }
+    },
+    {
+        questionNumber: 86,
+        question: "A Suspensão Condicional da Sindicância (Art. 267-N) pode ser proposta se o servidor:",
+        options: {
+            A: "Tiver menos de 2 anos de exercício.",
+            B: "Tiver cometido falta grave punível com demissão.",
+            C: "Estiver respondendo a outro processo administrativo.",
+            D: "Tiver mais de 5 anos de exercício e não registrar punição disciplinar nos últimos 5 anos.",
+            E: "For ocupante de cargo em comissão exclusivamente.",
+            F: "Tiver sido condenado criminalmente."
+        },
+        correctAnswer: "D",
+        category: "Suspensão Condicional",
+        explanation: {
+            article: "Art. 267-N",
+            transcription: "...desde que o servidor tenha mais de 5 anos de exercício no cargo ou função e não registre punição de natureza disciplinar nos últimos 5 anos.",
+            justification: "Os requisitos cumulativos são estabilidade temporal (>5 anos) e bons antecedentes recentes (sem punição em 5 anos).",
+            incorrectJustifications: {
+                A: "Incorreta. Exige mais de 5 anos.",
+                B: "Incorreta. Sindicância é para faltas leves/médias.",
+                C: "Incorreta. Processo em curso pode impedir.",
+                E: "Incorreta. Aplica-se a servidores efetivos ou estáveis geralmente (requisito de tempo).",
+                F: "Incorreta. Condenação criminal pode impedir ou gerar demissão."
+            },
+            page: "11 (Materia 1 - Parte 2)"
+        }
+    },
+    {
+        questionNumber: 87,
+        question: "Durante o período de suspensão condicional da sindicância, o prazo prescricional (Art. 267-N, § 5º):",
+        options: {
+            A: "Continua correndo normalmente.",
+            B: "É interrompido.",
+            C: "Corre pela metade.",
+            D: "Não corre.",
+            E: "Prescreve em 1 ano.",
+            F: "É zerado."
+        },
+        correctAnswer: "D",
+        category: "Prescrição",
+        explanation: {
+            article: "Art. 267-N, § 5º",
+            transcription: "Durante o período da suspensão não correrá prazo prescricional...",
+            justification: "A suspensão do processo suspende também a contagem da prescrição (não corre), garantindo que o Estado possa punir se o acordo for descumprido.",
+            incorrectJustifications: {
+                A: "Incorreta. Não corre.",
+                B: "Incorreta. Suspensão não zera prazo (interrupção zera, suspensão pausa).",
+                C: "Incorreta. Não corre.",
+                E: "Incorreta. Não corre.",
+                F: "Incorreta. Isso seria interrupção."
+            },
+            page: "13 (Materia 1 - Parte 2)"
+        }
+    },
+    {
+        questionNumber: 88,
+        question: "Se o servidor descumprir as condições do TAC ou da Suspensão Condicional:",
+        options: {
+            A: "A punibilidade é extinta.",
+            B: "É aplicada multa de 10% sobre os vencimentos.",
+            C: "O benefício é revogado e o procedimento disciplinar prossegue.",
+            D: "O servidor é exonerado automaticamente.",
+            E: "O prazo é prorrogado por mais 1 ano.",
+            F: "Nada acontece, pois o acordo faz coisa julgada."
+        },
+        correctAnswer: "C",
+        category: "TAC / Suspensão",
+        explanation: {
+            article: "Art. 267-L (TAC) e Art. 267-N, § 2º (SCS)",
+            transcription: "A suspensão será revogada... prosseguindo, nestes casos, o procedimento disciplinar cabível.",
+            justification: "O descumprimento frustra o acordo, obrigando a retomada da persecução disciplinar para aplicação da pena cabível.",
+            incorrectJustifications: {
+                A: "Incorreta. Só extingue se cumprir.",
+                B: "Incorreta. Não há previsão de multa automática.",
+                D: "Incorreta. Deve haver processo e decisão.",
+                E: "Incorreta. Revoga-se, não prorroga.",
+                F: "Incorreta. Acordo descumprido não gera direito adquirido."
+            },
+            page: "11 e 12 (Materia 1 - Parte 2)"
+        }
+    },
+    {
+        questionNumber: 89,
+        question: "A decisão que reconhecer a existência de prescrição (Art. 261, § 6º) deverá:",
+        options: {
+            A: "Arquivar o processo sem mais providências.",
+            B: "Absolver o servidor por falta de provas.",
+            C: "Determinar as providências para apuração da responsabilidade pela sua ocorrência.",
+            D: "Reintegrar o servidor demitido.",
+            E: "Cancelar o registro da falta no assentamento.",
+            F: "Aplicar pena de advertência."
+        },
+        correctAnswer: "C",
+        category: "Prescrição",
+        explanation: {
+            article: "Art. 261, § 6º",
+            transcription: "A decisão que reconhecer a existência de prescrição deverá desde logo determinar... as providências necessárias à apuração da responsabilidade pela sua ocorrência.",
+            justification: "A prescrição é considerada uma falha administrativa (inércia), devendo-se apurar quem deu causa a ela.",
+            incorrectJustifications: {
+                A: "Incorreta. Deve apurar responsabilidade.",
+                B: "Incorreta. Prescrição não é absolvição de mérito.",
+                D: "Incorreta. Não se aplica.",
+                E: "Incorreta. O fato prescreve, mas a responsabilidade pela prescrição é apurada.",
+                F: "Incorreta. Prescrição extingue punibilidade do fato original."
+            },
+            page: "23 (Materia 1 - Parte 2)"
+        }
+    },
+    {
+        questionNumber: 90,
+        question: "O pedido de reconsideração (Art. 313) deve ser decidido no prazo máximo de:",
+        options: {
+            A: "10 dias.",
+            B: "15 dias.",
+            C: "20 dias.",
+            D: "60 dias.",
+            E: "30 dias.",
+            F: "90 dias."
+        },
+        correctAnswer: "E",
+        category: "Recursos",
+        explanation: {
+            article: "Art. 313",
+            transcription: "Caberá pedido de reconsideração... no prazo de 30 dias.",
+            justification: "O artigo estabelece o prazo de 30 dias para interposição e, pela sistemática dos prazos do estatuto, entende-se o mesmo prazo para decisão (ou aplica-se subsidiariamente o prazo de recurso). Em provas, a letra da lei associa '30 dias' ao instituto.",
+            incorrectJustifications: {
+                A: "Incorreta. 10 dias é para reconsideração em recurso hierárquico.",
+                B: "Incorreta.",
+                C: "Incorreta.",
+                D: "Incorreta.",
+                F: "Incorreta."
+            },
+            page: "31 (Materia 1 - Parte 2)"
+        }
+    },
+    {
+        questionNumber: 91,
+        question: "O funcionário que responde a processo administrativo pode ser exonerado a pedido? (Art. 309/310 - Interpretação sobre inassiduidade):",
+        options: {
+            A: "Sim, em qualquer caso.",
+            B: "Não, enquanto não concluído o processo e cumprida a pena (regra geral), salvo em inassiduidade se pedir antes do interrogatório.",
+            C: "Sim, se pagar multa.",
+            D: "Não, apenas se for demissível a bem do serviço público.",
+            E: "Sim, mas a exoneração converte-se em demissão se condenado.",
+            F: "Apenas se o processo estiver suspenso."
+        },
+        correctAnswer: "B",
+        category: "Exoneração",
+        explanation: {
+            article: "Art. 309 e 310",
+            transcription: "Não será instaurado processo para apurar inassiduidade do funcionário que tiver pedido exoneração.",
+            justification: "A regra geral é que a exoneração a pedido fica retida até o fim do processo disciplinar para evitar impunidade (conversão em demissão). A exceção expressa é a inassiduidade, onde o pedido de exoneração extingue o processo (ou impede instauração).",
+            incorrectJustifications: {
+                A: "Incorreta. Em regra não pode, para garantir aplicação da pena.",
+                C: "Incorreta. Multa não libera exoneração.",
+                D: "Incorreta. Mesmo demissão simples impede exoneração a pedido.",
+                E: "Incorreta. Se pedir exoneração, o processo de inassiduidade é extinto; nos outros casos, o pedido fica pendente.",
+                F: "Incorreta."
+            },
+            page: "29 (Materia 1 - Parte 2)"
+        }
+    },
+    {
+        questionNumber: 92,
+        question: "Os prazos previstos no Estatuto contam-se (Art. 323):",
+        options: {
+            A: "Por dias úteis.",
+            B: "Excluindo-se os feriados.",
+            C: "Apenas durante o expediente.",
+            D: "Em horas.",
+            E: "Por dias corridos.",
+            F: "Em meses comerciais."
+        },
+        correctAnswer: "E",
+        category: "Prazos",
+        explanation: {
+            article: "Art. 323",
+            transcription: "Os prazos previstos neste Estatuto serão todos contados por dias corridos.",
+            justification: "O estatuto adota a contagem contínua, incluindo finais de semana e feriados (salvo vencimento).",
+            incorrectJustifications: {
+                A: "Incorreta. Não são dias úteis.",
+                B: "Incorreta. Inclui feriados na contagem.",
+                C: "Incorreta.",
+                D: "Incorreta.",
+                F: "Incorreta."
+            },
+            page: "35 (Materia 1 - Parte 2)"
+        }
+    },
+    {
+        questionNumber: 93,
+        question: "Não se computa no prazo o dia inicial, prorrogando-se o vencimento que incidir em sábado, domingo, feriado ou facultativo para (Art. 323, Parágrafo único):",
+        options: {
+            A: "O dia anterior.",
+            B: "A semana seguinte.",
+            C: "O primeiro dia útil seguinte.",
+            D: "O dia 1º do mês seguinte.",
+            E: "O dia de pagamento.",
+            F: "O dia da publicação."
+        },
+        correctAnswer: "C",
+        category: "Prazos",
+        explanation: {
+            article: "Art. 323, Parágrafo único",
+            transcription: "Não se computará no prazo o dia inicial, prorrogando-se o vencimento... para o primeiro dia útil seguinte.",
+            justification: "Se o prazo vence em dia não útil, o ato pode ser praticado no primeiro dia útil subsequente.",
+            incorrectJustifications: {
+                A: "Incorreta.",
+                B: "Incorreta.",
+                D: "Incorreta.",
+                E: "Incorreta.",
+                F: "Incorreta."
+            },
+            page: "35 (Materia 1 - Parte 2)"
+        }
+    },
+    {
+        questionNumber: 94,
+        question: "É competente para determinar a instauração de processo administrativo, concorrentemente com as demais autoridades (Art. 274 - Nova Redação):",
+        options: {
+            A: "O Chefe de Gabinete.",
+            B: "O Diretor de Recursos Humanos.",
+            C: "O Controlador Geral do Estado.",
+            D: "O Presidente da Assembleia.",
+            E: "O Juiz de Direito da Comarca.",
+            F: "O Delegado de Polícia."
+        },
+        correctAnswer: "C",
+        category: "Competência",
+        explanation: {
+            article: "Art. 274",
+            transcription: "São competentes... e, CONCORRENTEMENTE, o CONTROLADOR GERAL DO ESTADO.",
+            justification: "A legislação atualizada inclui o Controlador Geral do Estado como autoridade competente para instaurar PAD, concorrendo com as demais.",
+            incorrectJustifications: {
+                A: "Incorreta. Chefe de Gabinete instaura, mas a 'novidade' concorrente é o CGE.",
+                B: "Incorreta.",
+                D: "Incorreta.",
+                E: "Incorreta. Juiz exerce função jurisdicional ou administrativa interna no Judiciário, mas no estatuto do Executivo a figura central concorrente é o CGE.",
+                F: "Incorreta."
+            },
+            page: "5 (Materia 1 - Parte 2)"
+        }
+    },
+    {
+        questionNumber: 95,
+        question: "No caso de abandono de cargo (termo historicamente utilizado, hoje tratado como inassiduidade), a pena cabível seria:",
+        options: {
+            A: "Suspensão.",
+            B: "Multa.",
+            C: "Demissão.",
+            D: "Repreensão.",
+            E: "Exoneração.",
+            F: "Disponibilidade."
+        },
+        correctAnswer: "C",
+        category: "Penalidades",
+        explanation: {
+            article: "Art. 256, I (Revogado/Histórico)",
+            transcription: "I - abandono de cargo (revogado em 2021)... [punível com Demissão]",
+            justification: "O abandono de cargo, figura clássica (agora absorvida pela inassiduidade), sempre foi punido com demissão devido à gravidade da ruptura do vínculo.",
+            incorrectJustifications: {
+                A: "Incorreta. Pena leve demais.",
+                B: "Incorreta.",
+                D: "Incorreta.",
+                E: "Incorreta. Exoneração não é pena.",
+                F: "Incorreta."
+            },
+            page: "17 (Revisão Ricardo)"
+        }
+    },
+    {
+        questionNumber: 96,
+        question: "A quem compete a aplicação da pena de repreensão?",
+        options: {
+            A: "Apenas ao Governador.",
+            B: "Apenas aos Secretários de Estado.",
+            C: "Apenas ao Chefe de Gabinete.",
+            D: "A todas as autoridades competentes para aplicar penalidades (Governador até Diretor de Divisão), conforme a gradação.",
+            E: "Apenas ao superior imediato.",
+            F: "À Comissão Processante."
+        },
+        correctAnswer: "D",
+        category: "Competência",
+        explanation: {
+            article: "Art. 260",
+            transcription: "Art. 260... V - Os Diretores... até a de suspensão limitada a 30 dias.",
+            justification: "Se o Diretor de Divisão pode aplicar suspensão, ele também pode aplicar repreensão (quem pode o mais, pode o menos). Todas as autoridades listadas no 260 podem aplicar repreensão.",
+            incorrectJustifications: {
+                A: "Incorreta. Competência não é exclusiva.",
+                B: "Incorreta.",
+                C: "Incorreta.",
+                E: "Incorreta. Superior imediato representa, mas a competência legal começa nos Diretores.",
+                F: "Incorreta."
+            },
+            page: "27 (Materia 1 - Parte 2)"
+        }
+    },
+    {
+        questionNumber: 97,
+        question: "A pena de cassação de aposentadoria será aplicada se provado que o inativo (Art. 259):",
+        options: {
+            A: "Aceitou cargo público legalmente acumulável.",
+            B: "Praticou usura quando em atividade.",
+            C: "Mudou de residência para o exterior.",
+            D: "Deixou de votar nas eleições.",
+            E: "Criticou o governo na imprensa.",
+            F: "Contraiu dívidas pessoais."
+        },
+        correctAnswer: "B",
+        category: "Penalidades",
+        explanation: {
+            article: "Art. 259, IV",
+            transcription: "IV - Praticou a usura em qualquer de suas formas.",
+            justification: "A prática de usura (agiotagem) é uma das infrações graves que, mesmo descoberta na inatividade, gera cassação.",
+            incorrectJustifications: {
+                A: "Incorreta. Cargo acumulável é permitido.",
+                C: "Incorreta. Irrelevante.",
+                D: "Incorreta. Irrelevante para o cargo.",
+                E: "Incorreta. Liberdade de expressão (salvo se revelar segredo).",
+                F: "Incorreta. Vida privada."
+            },
+            page: "12 (Materia 1 - Parte 2)"
+        }
+    },
+    {
+        questionNumber: 98,
+        question: "A proibição de exercer comércio (Art. 243, VI) admite exceção se o funcionário for:",
+        options: {
+            A: "Gerente de sociedade anônima.",
+            B: "Sócio administrador de empresa limitada.",
+            C: "Acionista, quotista ou comanditário.",
+            D: "Proprietário de firma individual.",
+            E: "Diretor de empresa estatal.",
+            F: "Comerciante informal fora do horário de expediente."
+        },
+        correctAnswer: "C",
+        category: "Proibições",
+        explanation: {
+            article: "Art. 243, VI",
+            transcription: "VI... podendo, em qualquer caso, ser acionista, quotista ou comanditário;",
+            justification: "O funcionário pode investir (ser sócio capitalista), mas não pode gerir ou administrar (sócio gerente/administrador).",
+            incorrectJustifications: {
+                A: "Incorreta. Gerência é proibida.",
+                B: "Incorreta. Administração é proibida.",
+                D: "Incorreta. Firma individual implica exercício do comércio.",
+                E: "Incorreta. Direção é proibida (salvo se representando o Estado).",
+                F: "Incorreta. Comércio é proibido."
+            },
+            page: "14 (Materia 1 - Parte 2)"
+        }
+    },
+    {
+        questionNumber: 99,
+        question: "O servidor preso preventivamente (Art. 70) perde:",
+        options: {
+            A: "O cargo imediatamente.",
+            B: "O direito a visitas.",
+            C: "A nacionalidade.",
+            D: "O tempo de serviço anterior.",
+            E: "A remuneração durante o afastamento.",
+            F: "O direito à defesa no processo administrativo."
+        },
+        correctAnswer: "E",
+        category: "Prisão",
+        explanation: {
+            article: "Art. 70",
+            transcription: "Art. 70... será considerado afastado do exercício do cargo, com prejuízo da remuneração...",
+            justification: "A prisão cautelar suspende o pagamento de salário (prejuízo da remuneração), embora o cargo seja mantido até decisão final.",
+            incorrectJustifications: {
+                A: "Incorreta. Só perde o cargo após condenação ou PAD.",
+                B: "Incorreta.",
+                C: "Incorreta.",
+                D: "Incorreta.",
+                F: "Incorreta."
+            },
+            page: "22 (Materia 1 - Parte 2)"
+        }
+    },
+    {
+        questionNumber: 100,
+        question: "A revisão do processo administrativo pode resultar em (Art. 321):",
+        options: {
+            A: "Agravamento da pena.",
+            B: "Nova demissão por fato diverso.",
+            C: "Anulação do processo.",
+            D: "Prisão administrativa.",
+            E: "Suspensão dos direitos políticos.",
+            F: "Aumento de vencimentos como prêmio."
+        },
+        correctAnswer: "C",
+        category: "Revisão",
+        explanation: {
+            article: "Art. 321",
+            transcription: "Art. 321. A decisão que julgar procedente a revisão poderá... anular o processo...",
+            justification: "A revisão serve para corrigir injustiças, podendo anular o processo, absolver ou abrandar a pena, mas nunca agravar.",
+            incorrectJustifications: {
+                A: "Incorreta. Vedado reformatio in pejus.",
+                B: "Incorreta. Fato diverso exige novo processo.",
+                D: "Incorreta. Inexistente.",
+                E: "Incorreta. Pena criminal.",
+                F: "Incorreta. Apenas restabelece direitos, não premia."
+            },
+            page: "35 (Materia 1 - Parte 2)"
+        }
+    }
+
+          ];
+
+
+
+
+        // --- Elementos do DOM e Variáveis de Estado (parâmetros do Codigo 4) ---
+        const loadingEl = document.getElementById('loading');
+        const quizContainerEl = document.getElementById('quiz-container');
+        const finishBtnEl = document.getElementById('finish-btn');
+        const finishButtonContainerEl = document.getElementById('finish-button-container');
+        const resultsContainerEl = document.getElementById('results-container');
+        const correctCountEl = document.getElementById('correct-count');
+        const incorrectCountEl = document.getElementById('incorrect-count');
+        const percentageEl = document.getElementById('percentage');
+        const timeTakenEl = document.getElementById('time-taken');
+        const avgTimeEl = document.getElementById('avg-time');
+        const wrongAnswersContentEl = document.getElementById('wrong-answers-content');
+        const strengthsWeaknessesEl = document.getElementById('strengths-weaknesses');
+        const progressTextEl = document.getElementById('progress-text');
+        const reviewTableBodyEl = document.getElementById('review-table-body');
+        const restartBtnEl = document.getElementById('restart-btn');
+
+
+
+
+        let userAnswers = {}; // { index: "opcao" }
+        let questionTimers = {}; // { index: tempo_ms }
+        let currentQuestionStartTime;
+        let score = { correct: 0, incorrect: 0 };
+        let startTime;
+        let performanceChart;
+        let answeredCount = 0;
+        let quizStartTimeSet = false;
+
+
+
+
+       // --- Função renderQuiz (Modificada para Task 3.5) ---
+       function renderQuiz() {
+            quizContainerEl.innerHTML = '';
+           
+            // Verifica se há questões
+            if (quizData.length === 0) {
+                quizContainerEl.innerHTML = '<p class="text-center text-gray-600 bg-white p-6 rounded-lg shadow">Nenhuma questão foi carregada. Adicione questões ao array `quizData` no script.</p>';
+                loadingEl.classList.add('hidden');
+                quizContainerEl.classList.remove('hidden');
+                finishButtonContainerEl.classList.add('hidden'); // Esconde o botão de finalizar
+                return;
+            }
+
+
+            quizData.forEach((q, index) => {
+                const questionElement = document.createElement('div');
+                questionElement.className = 'bg-white p-5 sm:p-6 rounded-lg shadow border border-gray-200';
+                questionElement.id = `question-${index}`;
+
+
+                const options = q.options;
+                let optionsHTML = '';
+                // Garante a ordem A, B, C, D, E, F
+                const optionKeys = Object.keys(options).sort();
+                for (const key of optionKeys) {
+                    optionsHTML += `
+                        <button class="option-btn" data-question-index="${index}" data-option-key="${key}">
+                            <span class="font-semibold mr-2">${key})</span> ${options[key]}
+                        </button>
+                    `;
+                }
+
+
+                // *** INÍCIO DA MODIFICAÇÃO (TASK 3.5) ***
+                // Gera o HTML para as justificativas incorretas
+                let incorrectJustificationsHTML = '<p class="font-semibold text-gray-900">(5) Justificativa das Alternativas Incorretas:</p><ul class="list-disc list-inside pl-4 space-y-1 mt-1 text-gray-700">';
+                const incorrectJustifications = q.explanation.incorrectJustifications || {};
+                let hasIncorrect = false;
+               
+                // Itera sobre as chaves das opções (A-F) para manter a ordem
+                for (const key of optionKeys) {
+                    if (key !== q.correctAnswer && incorrectJustifications[key]) {
+                        incorrectJustificationsHTML += `<li><strong class="font-semibold text-red-700">${key}:</strong> ${incorrectJustifications[key]}</li>`;
+                        hasIncorrect = true;
+                    }
+                }
+               
+                if (!hasIncorrect) {
+                    incorrectJustificationsHTML += '<li>N/A</li>';
+                }
+                incorrectJustificationsHTML += '</ul>';
+                // *** FIM DA MODIFICAÇÃO ***
+
+
+                // Monta o HTML da questão e da explicação (com a nova seção)
+                questionElement.innerHTML = `
+                    <p class="text-base sm:text-lg font-medium leading-relaxed mb-4"><span class="font-bold">${q.questionNumber}.</span> ${q.question}</p>
+                    <div class="options-container mt-4 space-y-1">
+                        ${optionsHTML}
+                    </div>
+                    <!-- Área para exibir a explicação -->
+                    <div id="explanation-${index}" class="explanation">
+                        <div class="p-4 space-y-3 text-sm sm:text-base"> <!-- Espaçamento aumentado para space-y-3 -->
+                            <!-- (1) Letra Correta -->
+                            <p><strong class="text-gray-900">(1) Resposta Correta:</strong> <span class="font-bold text-green-700">${q.correctAnswer}</span> - ${q.options[q.correctAnswer]}</p>
+                            <!-- (2) Artigo de Lei -->
+                            ${q.explanation.article ? `<p><strong class="text-gray-900">(2) Artigo de Lei:</strong> ${q.explanation.article}</p>` : ''}
+                            <!-- (3) Transcrição do Artigo -->
+                            ${q.explanation.transcription ? `<p class="font-mono text-xs sm:text-sm bg-gray-100 p-2 rounded border border-gray-200"><strong class="text-gray-900 font-sans text-sm sm:text-base block mb-1">(3) Transcrição do Artigo:</strong> ${q.explanation.transcription}</p>` : ''}
+                            <!-- (4) Justificativa da Correta -->
+                            <p><strong class="text-gray-900">(4) Justificativa (Correta):</strong> ${q.explanation.justification}</p>
+                           
+                            <!-- (5) Justificativa das Incorretas (Task 3.5) -->
+                            <div class="pt-2 border-t border-gray-200">
+                                ${incorrectJustificationsHTML}
+                            </div>
+
+
+                            ${q.explanation.page ? `<p class="text-xs text-gray-500 mt-2"><strong class="text-gray-900">Página de referência:</strong> ${q.explanation.page}</p>` : ''}
+                        </div>
+                    </div>
+                `;
+                quizContainerEl.appendChild(questionElement);
+            });
+
+
+            loadingEl.classList.add('hidden');
+            quizContainerEl.classList.remove('hidden');
+            // Só mostra o botão de finalizar se houver questões
+            if (quizData.length > 0) {
+                finishButtonContainerEl.classList.remove('hidden');
+            }
+
+
+            if (!quizStartTimeSet && quizData.length > 0) {
+                 startTime = new Date();
+                 currentQuestionStartTime = new Date();
+                 quizStartTimeSet = true;
+            }
+        }
+
+
+        // --- Função updateProgress (parâmetro do Codigo 4) ---
+        function updateProgress() {
+            // Se não houver questões, não faz nada
+            if (quizData.length === 0) {
+                finishBtnEl.disabled = true;
+                progressTextEl.textContent = 'Nenhuma questão carregada.';
+                return;
+            }
+
+
+            answeredCount = Object.keys(userAnswers).length;
+            progressTextEl.textContent = `Respondido ${answeredCount} de ${quizData.length} questões.`;
+            finishBtnEl.disabled = answeredCount !== quizData.length;
+             if (!finishBtnEl.disabled) {
+                 progressTextEl.textContent = 'Todas as questões respondidas. Clique em finalizar.';
+             }
+        }
+
+
+        // --- Event listener para cliques nas opções (parâmetro do Codigo 4) ---
+        quizContainerEl.addEventListener('click', (e) => {
+            const button = e.target.closest('.option-btn');
+            if (button && !button.classList.contains('disabled')) {
+                const questionIndex = parseInt(button.dataset.questionIndex, 10);
+                const selectedOptionKey = button.dataset.optionKey;
+
+
+                if (userAnswers.hasOwnProperty(questionIndex)) return;
+
+
+                 if (currentQuestionStartTime) {
+                    const questionEndTime = new Date();
+                    const questionTime = questionEndTime - currentQuestionStartTime;
+                    questionTimers[questionIndex] = questionTime;
+                 }
+
+
+                userAnswers[questionIndex] = selectedOptionKey;
+                const questionData = quizData[questionIndex];
+                const optionsContainer = button.closest('.options-container');
+                const allOptionButtons = optionsContainer.querySelectorAll('.option-btn');
+
+
+                // Desabilita botões e mostra gabarito
+                allOptionButtons.forEach(btn => {
+                    btn.classList.add('disabled');
+                    if (btn.dataset.optionKey === questionData.correctAnswer) {
+                        btn.classList.add('correct');
+                    }
+                });
+
+
+                // Marca a incorreta
+                if (selectedOptionKey === questionData.correctAnswer) {
+                    score.correct++;
+                } else {
+                    score.incorrect++;
+                    button.classList.add('incorrect-selected');
+                }
+
+
+                // Mostra explicação
+                document.getElementById(`explanation-${questionIndex}`).classList.add('show');
+                updateProgress();
+
+
+                 if (Object.keys(userAnswers).length < quizData.length) {
+                    currentQuestionStartTime = new Date();
+                 } else {
+                     currentQuestionStartTime = null;
+                 }
+            }
+        });
+
+
+       // --- Função analyzePerformance (Gráfico) (parâmetro do Codigo 4) ---
+        function analyzePerformance() {
+            const categoryPerformance = {};
+
+
+            // Inicializa categorias
+            quizData.forEach(q => {
+                const category = q.category || 'Outros';
+                if (!categoryPerformance[category]) {
+                    categoryPerformance[category] = { correct: 0, total: 0, time: 0 };
+                }
+            });
+
+
+            // Popula dados de performance
+            quizData.forEach((q, index) => {
+                if (userAnswers.hasOwnProperty(index)) {
+                    const category = q.category || 'Outros';
+                    categoryPerformance[category].total++;
+                    categoryPerformance[category].time += questionTimers[index] || 0;
+                    if (userAnswers[index] === q.correctAnswer) {
+                        categoryPerformance[category].correct++;
+                    }
+                }
+            });
+
+
+            const labels = Object.keys(categoryPerformance).filter(cat => categoryPerformance[cat].total > 0).sort();
+           
+            // Se não houver dados (nenhuma categoria respondida), não mostra o gráfico/texto
+            if (labels.length === 0) {
+                document.getElementById('analysis-container').classList.add('hidden');
+                return;
+            }
+           
+            document.getElementById('analysis-container').classList.remove('hidden');
+
+
+            const dataPercentages = labels.map(label => {
+                const cat = categoryPerformance[label];
+                return (cat.correct / cat.total) * 100;
+            });
+
+
+            // --- Geração do texto de Pontos Fortes/Fracos (Task 7) ---
+            let strengthsHTML = '<p class="font-semibold text-green-700 mb-1">Pontos Fortes (>= 70% de acerto):</p><ul class="list-disc list-inside text-gray-700 space-y-1">';
+            let weaknessesHTML = '<p class="font-semibold text-red-700 mt-4 mb-1">Pontos a Melhorar (< 70% de acerto):</p><ul class="list-disc list-inside text-gray-700 space-y-1">';
+            let hasStrengths = false;
+            let hasWeaknesses = false;
+
+
+            labels.forEach((label, i) => {
+                const percentage = dataPercentages[i];
+                const cat = categoryPerformance[label];
+                const avgTimeSeconds = cat.total > 0 ? (cat.time / cat.total / 1000).toFixed(1) : 'N/A';
+                const itemHTML = `<li><strong>${label}:</strong> ${percentage.toFixed(0)}% (${cat.correct}/${cat.total}) - Tempo médio: ${avgTimeSeconds}s</li>`;
+
+
+                if (percentage >= 70) {
+                    strengthsHTML += itemHTML;
+                    hasStrengths = true;
+                } else {
+                    weaknessesHTML += itemHTML;
+                    hasWeaknesses = true;
+                }
+            });
+            strengthsHTML += '</ul>';
+            weaknessesHTML += '</ul>';
+            if (!hasStrengths) strengthsHTML = '<p class="text-gray-600">Nenhum tópico com 70% ou mais de acerto.</p>';
+            if (!hasWeaknesses) weaknessesHTML = '<p class="mt-4 text-gray-600">Parabéns! Nenhum tópico com menos de 70% de acerto.</p>';
+            strengthsWeaknessesEl.innerHTML = strengthsHTML + weaknessesHTML;
+
+
+            // --- Geração do Gráfico de Barras (Mantido do Codigo 4, conforme Task 7) ---
+            const ctx = document.getElementById('performanceChart').getContext('2d');
+            if (performanceChart) {
+                performanceChart.destroy();
+            }
+            // O gráfico de barras é mantido (em vez do de linha) pois é o correto para comparar categorias (parâmetro do Codigo 4)
+            performanceChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '% de Acerto',
+                        data: dataPercentages,
+                        backgroundColor: dataPercentages.map(p => p >= 70 ? 'rgba(34, 197, 94, 0.6)' : 'rgba(239, 68, 68, 0.6)'),
+                        borderColor: dataPercentages.map(p => p >= 70 ? 'rgba(22, 163, 74, 1)' : 'rgba(220, 38, 38, 1)'),
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                     indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: {
+                                callback: function(value) { return value + '%'; }
+                            }
+                        },
+                         y: {
+                            ticks: { autoSkip: false }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                             callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) { label += ': '; }
+                                    const value = context.parsed.x;
+                                    const categoryLabel = context.label;
+                                    const categoryData = categoryPerformance[categoryLabel];
+                                    return `${categoryLabel}: ${value.toFixed(1)}% (${categoryData.correct}/${categoryData.total})`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+
+
+
+       // --- Event listener para o botão "Finalizar" (parâmetro do Codigo 4) ---
+        finishBtnEl.addEventListener('click', () => {
+             if (quizData.length === 0 || Object.keys(userAnswers).length < quizData.length) return;
+
+
+            const endTime = new Date();
+             if (!startTime) startTime = endTime;
+            const timeDiff = endTime - startTime;
+            const totalSeconds = Math.max(0, Math.floor(timeDiff / 1000));
+            const seconds = totalSeconds % 60;
+            const totalMinutes = Math.floor(totalSeconds / 60);
+            const hours = Math.floor(totalMinutes / 60);
+            const displayMinutes = totalMinutes % 60;
+
+
+            // Acertos, Erros e Percentual
+            correctCountEl.textContent = score.correct;
+            incorrectCountEl.textContent = score.incorrect;
+            const percentage = answeredCount > 0 ? ((score.correct / answeredCount) * 100) : 0;
+            percentageEl.textContent = `${percentage.toFixed(1)}%`;
+
+
+            // (6) Tempo Total e Médio
+            timeTakenEl.textContent = `${hours.toString().padStart(2, '0')}:${displayMinutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            avgTimeEl.textContent = answeredCount > 0 ? (totalSeconds / answeredCount).toFixed(1) : '0.0';
+
+
+            // Limpa resultados anteriores
+            wrongAnswersContentEl.innerHTML = '';
+            reviewTableBodyEl.innerHTML = '';
+            let reviewHTML = '';
+            let hasWrongAnswers = false;
+            let tableHTML = '';
+
+
+            // (7) Geração da Tabela Resumo (Planilha)
+            quizData.forEach((q, index) => {
+                const userAnswerKey = userAnswers[index];
+                const isCorrect = userAnswerKey === q.correctAnswer;
+                const questionTimeMs = questionTimers[index] || 0;
+                const questionTimeInSeconds = (questionTimeMs / 1000).toFixed(1);
+               
+                const userAnswerText = userAnswerKey ? `${userAnswerKey}) ${q.options[userAnswerKey]}` : '<span class="text-gray-500 italic">Não respondida</span>';
+                const correctAnswerText = `${q.correctAnswer}) ${q.options[q.correctAnswer]}`;
+                const questionStartText = q.question.substring(0, 80) + (q.question.length > 80 ? '...' : '');
+                const category = q.category || 'N/A'; // (Task 5.D)
+
+
+                // Geração da linha da tabela (Task 5)
+                 tableHTML += `
+                    <tr class="${isCorrect ? 'bg-green-50/30' : 'bg-red-50/30'}">
+                        <!-- (A) Pergunta -->
+                        <td class="px-4 py-2 text-gray-800">${q.questionNumber}. ${questionStartText}</td>
+                        <!-- (B) Resposta Assinalada -->
+                        <td class="px-4 py-2 ${isCorrect ? 'text-gray-800' : 'incorrect-text'}">${userAnswerText}</td>
+                        <!-- (B) Resposta Correta -->
+                        <td class="px-4 py-2 correct-text">${correctAnswerText}</td>
+                        <!-- (C) Acertou -->
+                        <td class="px-4 py-2 text-center">${isCorrect ? '<span class="text-green-600 font-bold">✔</span>' : '<span class="text-red-600 font-bold">✖</span>'}</td>
+                        <!-- (D) Tópico/Assunto -->
+                         <td class="px-4 py-2 text-gray-600">${category}</td>
+                    </tr>
+                `;
+
+
+                // Geração da revisão de erro (parâmetro do Codigo 4)
+                if (userAnswerKey && !isCorrect) {
+                    hasWrongAnswers = true;
+                    reviewHTML += `
+                        <div class="my-4 p-4 border border-red-200 rounded-lg bg-red-50/50 text-sm sm:text-base">
+                            <p class="font-semibold text-gray-900 mb-2">${q.questionNumber}. ${q.question}</p>
+                            <p class="mt-2 text-red-700"><strong>Sua resposta (${userAnswerKey}):</strong> ${q.options[userAnswerKey]}</p>
+                            <p class="mt-1 text-green-700"><strong>Resposta correta (${q.correctAnswer}):</strong> ${q.options[q.correctAnswer]}</p>
+                           
+                            <!-- As justificativas (Task 3) são mostradas imediatamente após responder,
+                                 mas podemos replicar a justificativa principal aqui para a revisão -->
+                            <div class="mt-3 text-xs sm:text-sm text-gray-800 bg-gray-100 p-3 rounded-md border-l-4 border-red-300 space-y-1">
+                                ${q.explanation.article ? `<p><strong>Artigo:</strong> ${q.explanation.article}</p>` : ''}
+                                <p><strong>Justificativa (Correta):</strong> ${q.explanation.justification}</p>
+                                ${q.explanation.page ? `<p class="text-xs text-gray-500"><strong>Página:</strong> ${q.explanation.page}</p>` : ''}
+                            </div>
+                             <p class="mt-2 text-right text-xs text-gray-500"><strong>Tempo de resolução:</strong> ${questionTimeInSeconds}s</p>
+                        </div>
+                    `;
+                }
+            });
+
+
+
+
+            if (!hasWrongAnswers && answeredCount > 0) {
+                 wrongAnswersContentEl.innerHTML = '<p class="text-green-600 font-semibold text-center mt-4">Parabéns! Você acertou todas as questões!</p>';
+                 document.getElementById('wrong-answers-review').classList.add('hidden');
+            } else if (!hasWrongAnswers && answeredCount === 0) {
+                 wrongAnswersContentEl.innerHTML = '<p class="text-gray-600 font-semibold text-center mt-4">Você não respondeu nenhuma questão.</p>';
+                 document.getElementById('wrong-answers-review').classList.add('hidden');
+            } else {
+                 wrongAnswersContentEl.innerHTML = reviewHTML;
+                 document.getElementById('wrong-answers-review').classList.remove('hidden');
+            }
+           
+            // Só mostra a tabela se houver dados
+            if (quizData.length > 0) {
+                reviewTableBodyEl.innerHTML = tableHTML; // Preenche a tabela resumo
+                document.getElementById('summary-table-container').classList.remove('hidden');
+            } else {
+                document.getElementById('summary-table-container').classList.add('hidden');
+            }
+
+
+
+
+            // Exibe resultados e oculta quiz
+            resultsContainerEl.classList.remove('hidden');
+            quizContainerEl.classList.add('hidden');
+            finishButtonContainerEl.classList.add('hidden');
+
+
+            // (7) Gera análise de desempenho (gráfico + texto)
+            analyzePerformance();
+
+
+            window.scrollTo({ top: resultsContainerEl.offsetTop - 30, behavior: 'smooth' });
+        });
+
+
+
+
+         // --- Event listener para o botão "Reiniciar" (parâmetro do Codigo 4) ---
+        restartBtnEl.addEventListener('click', () => {
+            userAnswers = {};
+            questionTimers = {};
+            currentQuestionStartTime = null;
+            score = { correct: 0, incorrect: 0 };
+            startTime = null;
+            answeredCount = 0;
+            quizStartTimeSet = false;
+
+
+            resultsContainerEl.classList.add('hidden');
+            quizContainerEl.classList.add('hidden');
+            finishButtonContainerEl.classList.add('hidden');
+            loadingEl.classList.remove('hidden');
+
+
+            if (performanceChart) {
+                performanceChart.destroy();
+                performanceChart = null;
+            }
+
+
+            wrongAnswersContentEl.innerHTML = '';
+            reviewTableBodyEl.innerHTML = '';
+            strengthsWeaknessesEl.innerHTML = '';
+
+
+            setTimeout(() => { // Simula recarregamento
+                 renderQuiz();
+                 updateProgress();
+            }, 300);
+
+
+             window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+
+
+
+        // --- Inicialização do Quiz (parâmetro do Codigo 4) ---
+        document.addEventListener('DOMContentLoaded', () => {
+             setTimeout(() => {
+                renderQuiz();
+                updateProgress();
+             }, 500); // Pequeno atraso para simular carregamento
+        });
+
+
+    </script>
+</body>
+</html>
+
+
+
